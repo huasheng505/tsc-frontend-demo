@@ -1,5 +1,6 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   appStore,
   formatDateShort,
@@ -9,14 +10,28 @@ import {
 import BossSelect from '../components/BossSelect.vue'
 import ProjectDetailCard from '../components/ProjectDetailCard.vue'
 
-const searchInput = ref('')
-const appliedQuery = ref('')
+const router = useRouter()
+const filters = appStore.projectExploreFilters
 
-const filters = reactive({
-  type: '',
-  grade: '',
-  direction: '',
-  skill: '',
+const isMobile = ref(false)
+let mediaQuery = null
+
+function syncMobile() {
+  if (mediaQuery) {
+    isMobile.value = mediaQuery.matches
+  }
+}
+
+onMounted(() => {
+  mediaQuery = window.matchMedia('(max-width: 960px)')
+  syncMobile()
+  mediaQuery.addEventListener('change', syncMobile)
+})
+
+onBeforeUnmount(() => {
+  if (mediaQuery) {
+    mediaQuery.removeEventListener('change', syncMobile)
+  }
 })
 
 const selectedId = ref(appStore.projects[0]?.id || null)
@@ -51,7 +66,7 @@ const directionOptions = computed(() => {
 })
 
 const filteredProjects = computed(() => {
-  const kw = appliedQuery.value.trim().toLowerCase()
+  const kw = filters.appliedQuery.trim().toLowerCase()
   const sk = filters.skill.trim().toLowerCase()
 
   return appStore.projects.filter((p) => {
@@ -93,7 +108,7 @@ const hasActiveFilters = computed(() => {
     Boolean(filters.grade) ||
     Boolean(filters.direction) ||
     Boolean(filters.skill.trim()) ||
-    Boolean(appliedQuery.value.trim())
+    Boolean(filters.appliedQuery.trim())
   )
 })
 
@@ -116,17 +131,25 @@ function chooseType(tab) {
 }
 
 function handleSearch() {
-  appliedQuery.value = searchInput.value
+  filters.appliedQuery = filters.searchInput
 }
 
 function resetFilters() {
-  searchInput.value = ''
-  appliedQuery.value = ''
+  filters.searchInput = ''
+  filters.appliedQuery = ''
   filters.type = ''
   filters.grade = ''
   filters.direction = ''
   filters.skill = ''
   showToast('已重置筛选条件')
+}
+
+function handleCardClick(project) {
+  if (isMobile.value) {
+    router.push(`/student/opportunity/${project.id}`)
+    return
+  }
+  selectedId.value = project.id
 }
 
 function teamColor(id) {
@@ -174,7 +197,7 @@ function appliedBadgeLabel(project) {
             </svg>
           </span>
           <input
-            v-model="searchInput"
+            v-model="filters.searchInput"
             type="text"
             class="search-input"
             placeholder="搜索项目名称、团队或研究方向"
@@ -267,10 +290,10 @@ function appliedBadgeLabel(project) {
             v-for="project in filteredProjects"
             :key="project.id"
             class="project-card"
-            :class="{ active: project.id === selectedId }"
+            :class="{ active: !isMobile && project.id === selectedId }"
             tabindex="0"
-            @click="selectedId = project.id"
-            @keydown.enter.prevent="selectedId = project.id"
+            @click="handleCardClick(project)"
+            @keydown.enter.prevent="handleCardClick(project)"
           >
             <div class="card-top-body">
               <div class="card-title-row">
@@ -311,23 +334,26 @@ function appliedBadgeLabel(project) {
                 </span>
               </div>
 
-              <span
-                class="card-deadline"
-                :class="{ closed: roomState(project) !== '报名中' }"
-              >
-                {{
-                  roomState(project) === '报名中'
-                    ? `截止 ${formatDateShort(project.deadline)}`
-                    : roomState(project)
-                }}
-              </span>
+              <div class="footer-right-meta">
+                <span
+                  class="card-deadline"
+                  :class="{ closed: roomState(project) !== '报名中' }"
+                >
+                  {{
+                    roomState(project) === '报名中'
+                      ? `截止 ${formatDateShort(project.deadline)}`
+                      : roomState(project)
+                  }}
+                </span>
+                <span v-if="isMobile" class="mobile-detail-arrow">详情 ›</span>
+              </div>
             </div>
           </article>
         </div>
       </aside>
 
-      <!-- Right Sticky Scrollable Detail Column -->
-      <div class="right-detail-col">
+      <!-- Right Sticky Scrollable Detail Column (Desktop only) -->
+      <div v-if="!isMobile" class="right-detail-col">
         <ProjectDetailCard :project="selectedProject" />
       </div>
     </div>
@@ -590,11 +616,21 @@ function appliedBadgeLabel(project) {
   overflow: hidden;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.12s ease;
 }
 
-.project-card:hover {
-  box-shadow: 0 6px 18px rgba(0, 190, 189, 0.1);
+.project-card:active {
+  background-color: #f6fbfb;
+}
+
+@media (hover: hover) {
+  .project-card:hover {
+    box-shadow: 0 6px 18px rgba(0, 190, 189, 0.1);
+  }
+
+  .project-card:hover .card-title {
+    color: var(--brand-dark);
+  }
 }
 
 .project-card.active {
@@ -624,8 +660,7 @@ function appliedBadgeLabel(project) {
   transition: color 0.16s ease;
 }
 
-.project-card.active .card-title,
-.project-card:hover .card-title {
+.project-card.active .card-title {
   color: var(--brand-dark);
 }
 
@@ -706,6 +741,13 @@ function appliedBadgeLabel(project) {
   white-space: nowrap;
 }
 
+.footer-right-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .card-deadline {
   font-size: 12px;
   color: var(--text-secondary);
@@ -715,6 +757,12 @@ function appliedBadgeLabel(project) {
 
 .card-deadline.closed {
   color: var(--text-muted);
+}
+
+.mobile-detail-arrow {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-dark);
 }
 
 .empty-list-card {
@@ -758,26 +806,58 @@ function appliedBadgeLabel(project) {
   .banner-inner {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    padding: 10px 14px 14px;
+    gap: 10px;
+  }
+
+  .type-tabs {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .search-pill-box {
     max-width: 100%;
+    height: 42px;
+    padding: 3px 3px 3px 14px;
+  }
+
+  .search-submit {
+    height: 32px;
+    padding: 0 18px;
+  }
+
+  .filter-bar {
+    padding: 0 14px;
+    margin: 12px auto 12px;
+    gap: 10px;
   }
 
   .split-workspace {
     flex-direction: column;
+    padding: 0 14px;
   }
 
   .left-list-col {
     width: 100%;
   }
+}
 
-  .right-detail-col {
+@media (max-width: 768px) {
+  .search-input,
+  .skill-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .skill-input-pill {
     width: 100%;
-    position: static;
-    max-height: none;
-    overflow-y: visible;
+    min-width: 0;
+  }
+
+  .filter-right {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 </style>

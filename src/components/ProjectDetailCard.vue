@@ -223,6 +223,37 @@ function handleApply() {
         </router-link>
       </section>
     </div>
+
+    <!-- Mobile-only Fixed Bottom Action Bar in Standalone Mode -->
+    <div v-if="standalone" class="mobile-bottom-cta">
+      <div class="cta-quota-info">
+        <strong>已录 {{ project.committed }}/{{ project.quota }} 名额</strong>
+        <span>{{ stateText }}</span>
+      </div>
+
+      <div class="cta-btn-wrap">
+        <button
+          v-if="mayApply"
+          type="button"
+          class="btn-apply"
+          @click="handleApply"
+        >
+          {{ project.applied?.status === 'returned' ? '重新投递' : '投递项目' }}
+        </button>
+
+        <router-link
+          v-else-if="project.applied"
+          to="/student/applications"
+          class="btn-progress"
+        >
+          查看投递进度（{{ appliedStatusLabel }}）
+        </router-link>
+
+        <button v-else type="button" class="btn-disabled" disabled>
+          {{ stateText }}
+        </button>
+      </div>
+    </div>
   </article>
 
   <div v-else class="detail-card empty-detail">
@@ -243,8 +274,7 @@ function handleApply() {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(6px);
+  background-color: #ffffff;
   padding: 22px 28px 18px;
   border-bottom: 1px solid #f0f2f5;
   display: flex;
@@ -540,18 +570,79 @@ function handleApply() {
   color: var(--text-muted);
 }
 
+.mobile-bottom-cta {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .detail-header {
     flex-direction: column;
-    padding: 18px 20px;
+    padding: 18px 18px 16px;
+  }
+
+  .detail-title {
+    font-size: 19px;
+  }
+
+  .detail-card.standalone .header-actions {
+    display: none;
   }
 
   .detail-body {
-    padding: 18px 20px 24px;
+    padding: 16px 18px 22px;
+    gap: 20px;
+  }
+
+  .returned-banner {
+    margin: 14px 18px 0;
   }
 
   .specs-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+  }
+
+  .mobile-bottom-cta {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background-color: #ffffff;
+    border-top: 1px solid #e9eef2;
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .cta-quota-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cta-quota-info strong {
+    font-size: 14px;
+    color: var(--danger);
+  }
+
+  .cta-quota-info span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .cta-btn-wrap {
+    flex-shrink: 0;
+  }
+
+  .mobile-bottom-cta .btn-apply,
+  .mobile-bottom-cta .btn-progress,
+  .mobile-bottom-cta .btn-disabled {
+    height: 42px;
+    padding: 0 22px;
   }
 }
 </style>

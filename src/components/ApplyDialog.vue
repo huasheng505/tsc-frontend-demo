@@ -1,9 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { appStore, closeApplyDialog, submitApplyDialog } from '../stores/appStore'
 import NavIcon from './NavIcon.vue'
 
 const dialogState = computed(() => appStore.applyDialog)
+
+watch(
+  () => dialogState.value.show,
+  (show) => {
+    document.body.style.overflow = show ? 'hidden' : ''
+  },
+)
 
 function handleKeydown(event) {
   if (event.key === 'Escape' && dialogState.value.show) {
@@ -17,6 +24,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
+  document.body.style.overflow = ''
 })
 </script>
 
@@ -88,8 +96,7 @@ onBeforeUnmount(() => {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(17, 24, 39, 0.48);
-  backdrop-filter: blur(2px);
+  background-color: rgba(17, 24, 39, 0.52);
   display: flex;
   align-items: center;
   justify-content: center;

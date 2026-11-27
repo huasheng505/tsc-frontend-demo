@@ -79,4 +79,25 @@ const project = computed(() => {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+@media (max-width: 760px) {
+  .opportunity-page {
+    padding-bottom: 84px;
+  }
+
+  .back-bar {
+    position: sticky;
+    top: 90px;
+    z-index: 30;
+    background-color: #ffffff;
+    border-bottom: 1px solid #eef0f3;
+    margin: -16px -14px 12px;
+    padding: 10px 14px;
+  }
+
+  .back-link {
+    background-color: #f4f6f8;
+    border-color: transparent;
+  }
+}
 </style>

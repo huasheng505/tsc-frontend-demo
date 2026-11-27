@@ -118,4 +118,10 @@ import { showToast } from '../stores/appStore'
   color: var(--brand-dark);
   transform: translateY(-2px);
 }
+
+@media (max-width: 768px) {
+  .floating-actions {
+    display: none;
+  }
+}
 </style>

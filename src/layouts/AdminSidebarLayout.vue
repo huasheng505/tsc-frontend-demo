@@ -40,6 +40,10 @@ watch(
   },
 )
 
+watch(sidebarOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
 function handleSwitch(accountKey) {
   const nextUser = quickSwitchAccount(accountKey)
   switchOpen.value = false
@@ -65,6 +69,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleOutsideClick, true)
+  document.body.style.overflow = ''
 })
 </script>
 
@@ -234,6 +239,8 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
   z-index: 70;
 }
 
@@ -422,14 +429,14 @@ onBeforeUnmount(() => {
   top: 0;
   z-index: 50;
   height: 56px;
-  background-color: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
+  background-color: #ffffff;
   border-bottom: 1px solid #e9eef2;
   padding: 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  transform: translateZ(0);
 }
 
 .topbar-left {

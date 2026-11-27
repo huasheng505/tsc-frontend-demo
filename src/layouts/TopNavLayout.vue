@@ -162,6 +162,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .top-shell {
   min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
 }
 
 .boss-header {
@@ -178,6 +180,7 @@ onBeforeUnmount(() => {
   );
   color: #ffffff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  transform: translateZ(0);
 }
 
 .header-inner {
@@ -423,13 +426,56 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 860px) {
+  .boss-header {
+    height: auto;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    padding: 0;
+    gap: 0;
+  }
+
+  .header-left {
+    display: contents;
+  }
+
+  .brand-link {
+    order: 1;
+    height: 48px;
+    padding-left: 14px;
+  }
+
+  .header-right {
+    order: 2;
+    margin-left: auto;
+    height: 48px;
+    padding-right: 14px;
+    gap: 10px;
+  }
+
+  .top-nav {
+    order: 3;
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    gap: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
   .user-name,
   .role-badge {
     display: none;
   }
 
-  .header-left {
-    gap: 14px;
+  .shell-main {
+    padding: 16px 14px 40px;
+  }
+
+  .shell-main.full-bleed {
+    padding: 0 0 36px;
   }
 }
 </style>

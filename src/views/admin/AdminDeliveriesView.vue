@@ -164,6 +164,8 @@ function statusTone(s) {
 
 .table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .boss-table {

@@ -303,6 +303,8 @@ onBeforeUnmount(() => {
   gap: 2px;
   max-height: 280px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .menu-divider {

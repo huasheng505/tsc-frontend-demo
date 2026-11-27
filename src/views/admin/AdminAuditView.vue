@@ -260,6 +260,8 @@ function resetFilters() {
 
 .table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .boss-table {

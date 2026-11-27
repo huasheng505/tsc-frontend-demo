@@ -194,6 +194,13 @@ onBeforeUnmount(() => {
       </span>
     </button>
 
+    <div
+      v-if="isOpen"
+      class="mobile-cal-backdrop"
+      aria-hidden="true"
+      @click="isOpen = false"
+    ></div>
+
     <Transition name="boss-drop">
       <div
         v-if="isOpen"
@@ -526,5 +533,30 @@ onBeforeUnmount(() => {
 .boss-drop-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+.mobile-cal-backdrop {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .mobile-cal-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(17, 24, 39, 0.42);
+    z-index: 64;
+  }
+
+  .calendar-popover,
+  .calendar-popover.open-up {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    width: min(328px, calc(100vw - 28px));
+    z-index: 65;
+  }
 }
 </style>

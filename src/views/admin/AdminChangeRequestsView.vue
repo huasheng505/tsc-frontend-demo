@@ -460,8 +460,7 @@ onBeforeUnmount(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(17, 24, 39, 0.48);
-  backdrop-filter: blur(2px);
+  background-color: rgba(17, 24, 39, 0.52);
   display: flex;
   align-items: center;
   justify-content: center;

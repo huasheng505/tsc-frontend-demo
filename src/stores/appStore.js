@@ -1307,6 +1307,14 @@ function cloneInitialNotifications() {
 export const appStore = reactive({
   user: loadPersistedUser(),
   constants: CONSTANTS,
+  projectExploreFilters: {
+    searchInput: '',
+    appliedQuery: '',
+    type: '',
+    grade: '',
+    direction: '',
+    skill: '',
+  },
   studentProfile: {
     ...INITIAL_STUDENT_PROFILE,
     skills: [...INITIAL_STUDENT_PROFILE.skills],

@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, watch } from 'vue'
 import NavIcon from './NavIcon.vue'
 
 const props = defineProps({
@@ -31,6 +31,13 @@ const props = defineProps({
 
 const emit = defineEmits(['confirm', 'cancel'])
 
+watch(
+  () => props.show,
+  (show) => {
+    document.body.style.overflow = show ? 'hidden' : ''
+  },
+)
+
 function handleKeydown(event) {
   if (event.key === 'Escape' && props.show) {
     emit('cancel')
@@ -43,6 +50,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
+  document.body.style.overflow = ''
 })
 </script>
 
@@ -92,8 +100,7 @@ onBeforeUnmount(() => {
 .confirm-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(17, 24, 39, 0.48);
-  backdrop-filter: blur(2px);
+  background-color: rgba(17, 24, 39, 0.52);
   display: flex;
   align-items: center;
   justify-content: center;

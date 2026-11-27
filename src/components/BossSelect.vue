@@ -344,11 +344,14 @@ onBeforeUnmount(() => {
   gap: 2px;
   max-height: 280px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .variant-pill .select-menu {
   right: auto;
   min-width: 168px;
+  max-width: calc(100vw - 28px);
 }
 
 .select-option {

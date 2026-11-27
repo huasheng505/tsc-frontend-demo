@@ -1,0 +1,557 @@
+<script setup>
+import { computed } from 'vue'
+import {
+  appStore,
+  formatDateTime,
+  openApplyDialog,
+  roomState,
+} from '../stores/appStore'
+
+const props = defineProps({
+  project: {
+    type: Object,
+    default: null,
+  },
+  standalone: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const stateText = computed(() => (props.project ? roomState(props.project) : ''))
+const isOpen = computed(() => stateText.value === '报名中')
+
+const mayApply = computed(() => {
+  if (!props.project) return false
+  return isOpen.value && (!props.project.applied || props.project.applied.status === 'returned')
+})
+
+const appliedStatusLabel = computed(() => {
+  const st = props.project?.applied?.status
+  if (!st) return ''
+  return appStore.constants.APPLICATION_STATUS[st] || st
+})
+
+const quotaPercent = computed(() => {
+  if (!props.project || !props.project.quota) return 0
+  return Math.min(100, Math.round(((props.project.committed || 0) / props.project.quota) * 100))
+})
+
+function handleApply() {
+  if (!props.project) return
+  openApplyDialog(props.project)
+}
+</script>
+
+<template>
+  <article v-if="project" class="detail-card" :class="{ standalone }">
+    <!-- Sticky Header -->
+    <header class="detail-header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1 class="detail-title">{{ project.title }}</h1>
+          <span class="quota-highlight" :class="{ muted: !isOpen }">
+            已录 {{ project.committed }}/{{ project.quota }}
+          </span>
+          <span class="status-chip" :class="isOpen ? 'teal' : 'neutral'">
+            {{ stateText }}
+          </span>
+        </div>
+
+        <div class="meta-row">
+          <span class="meta-item">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <rect x="2.2" y="2.5" width="11.6" height="11" rx="2.2" stroke="#9ca3af" stroke-width="1.3" />
+              <path d="M5 6.5H11M5 9.5H9" stroke="#9ca3af" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+            <span>{{ project.type }}</span>
+          </span>
+
+          <span class="meta-item">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <circle cx="8" cy="5.5" r="2.3" stroke="#9ca3af" stroke-width="1.3" />
+              <path d="M3.5 13C4 10.6 5.8 9.4 8 9.4C10.2 9.4 12 10.6 12.5 13" stroke="#9ca3af" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+            <span>年级：{{ project.grade_req || '不限' }}</span>
+          </span>
+
+          <span class="meta-item">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M3 12.5V8.5M8 12.5V4.5M13 12.5V6.5" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <span>绩点：{{ project.gpa_req || '不限' }}</span>
+          </span>
+
+          <span class="meta-item">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M8 2.5L2 5.4L8 8.3L14 5.4L8 2.5Z" stroke="#9ca3af" stroke-width="1.3" stroke-linejoin="round" />
+              <path d="M4.5 7.2V10.5C4.5 11.7 6.1 12.6 8 12.6C9.9 12.6 11.5 11.7 11.5 10.5V7.2" stroke="#9ca3af" stroke-width="1.3" />
+            </svg>
+            <span>四六级：{{ project.cet_req || '不限' }}</span>
+          </span>
+
+          <span class="meta-item">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="5.5" stroke="#9ca3af" stroke-width="1.3" />
+              <path d="M8 5.2V8.2L10 9.6" stroke="#9ca3af" stroke-width="1.3" stroke-linecap="round" />
+            </svg>
+            <span>{{ project.has_interview ? '需要面试' : '无需面试' }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          v-if="mayApply"
+          type="button"
+          class="btn-apply"
+          @click="handleApply"
+        >
+          {{ project.applied?.status === 'returned' ? '重新投递' : '投递项目' }}
+        </button>
+
+        <template v-else-if="project.applied">
+          <span class="status-chip warning">{{ appliedStatusLabel }}</span>
+          <router-link to="/student/applications" class="btn-progress">
+            查看投递进度
+          </router-link>
+        </template>
+
+        <button v-else type="button" class="btn-disabled" disabled>
+          {{ stateText }}
+        </button>
+      </div>
+    </header>
+
+    <!-- Returned Notice Banner -->
+    <div v-if="project.applied?.status === 'returned'" class="returned-banner" role="alert">
+      <strong>投递已退回（原第 {{ project.applied.preference_order }} 志愿）：</strong>
+      <span>{{ project.applied.return_reason || '项目要求已变更，请核对后重新投递。' }}</span>
+    </div>
+
+    <!-- Detail Body -->
+    <div class="detail-body">
+      <!-- Direction Tags -->
+      <div v-if="project.directions?.length" class="directions-row">
+        <span v-for="dir in project.directions" :key="dir" class="direction-pill">
+          {{ dir }}
+        </span>
+      </div>
+
+      <!-- Description -->
+      <section class="detail-section">
+        <h2 class="section-title">项目介绍</h2>
+        <p class="description-text">{{ project.description || '暂无详细介绍。' }}</p>
+      </section>
+
+      <!-- Requirements & Quota Grid -->
+      <section class="detail-section">
+        <h2 class="section-title">招募要求与名额进度</h2>
+        <div class="specs-grid">
+          <div class="spec-item">
+            <span class="spec-label">已录取 / 总名额</span>
+            <div class="spec-value quota-val">
+              <strong>{{ project.committed }} / {{ project.quota }} 名</strong>
+              <div class="quota-track" aria-hidden="true">
+                <div class="quota-fill" :style="{ width: `${quotaPercent}%` }"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">已投递人数</span>
+            <span class="spec-value">{{ project.application_count ?? 0 }} 人</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">报名截止时间</span>
+            <span class="spec-value">{{ formatDateTime(project.deadline) }}</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">年级要求</span>
+            <span class="spec-value">{{ project.grade_req || '不限' }}</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">绩点排名</span>
+            <span class="spec-value">{{ project.gpa_req || '不限' }}</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">四六级要求</span>
+            <span class="spec-value">{{ project.cet_req || '不限' }}</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">面试环节</span>
+            <span class="spec-value">{{ project.has_interview ? '需要面试' : '无需面试' }}</span>
+          </div>
+
+          <div v-if="project.applied" class="spec-item">
+            <span class="spec-label">当前投递状态</span>
+            <span class="spec-value">
+              {{ appliedStatusLabel }}（第 {{ project.applied.preference_order }} 志愿）
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team & Mentor Card -->
+      <section class="team-footer-card">
+        <div class="team-left">
+          <span class="team-avatar" aria-hidden="true">
+            {{ (project.team_name || '团').slice(0, 1) }}
+          </span>
+          <div class="team-meta">
+            <div class="team-name">{{ project.team_name || '招募团队' }}</div>
+            <div class="team-sub">
+              <span>发布者：{{ project.recruiter_name }}</span>
+              <span v-if="project.backing_teacher_name" class="backing-tag">
+                背书教师：{{ project.backing_teacher_name }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <router-link
+          v-if="!standalone"
+          :to="`/student/opportunity/${project.id}`"
+          class="standalone-link"
+        >
+          新页面查看详情 →
+        </router-link>
+      </section>
+    </div>
+  </article>
+
+  <div v-else class="detail-card empty-detail">
+    请选择左侧任意项目查看详情与招募要求
+  </div>
+</template>
+
+<style scoped>
+.detail-card {
+  background-color: var(--card-bg);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.detail-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(6px);
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid #f0f2f5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.detail-card.standalone .detail-header {
+  position: static;
+}
+
+.header-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.quota-highlight {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.quota-highlight.muted {
+  color: var(--text-muted);
+}
+
+.meta-row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-apply {
+  height: 40px;
+  padding: 0 26px;
+  border-radius: 8px;
+  background-color: var(--brand);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-apply:hover {
+  background-color: var(--brand-dark);
+  transform: translateY(-1px);
+}
+
+.btn-progress {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-border);
+  background-color: #ffffff;
+  color: var(--brand-dark);
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-progress:hover {
+  background-color: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.btn-disabled {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: not-allowed;
+}
+
+.returned-banner {
+  margin: 16px 28px 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background-color: var(--warning-soft);
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.detail-body {
+  padding: 20px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.directions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.direction-pill {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background-color: #f5f6f7;
+  color: #4b5563;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.description-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.85;
+  color: #374151;
+  white-space: pre-line;
+}
+
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  background-color: #f8fafb;
+  border: 1px solid #eef2f5;
+}
+
+.spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.spec-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.spec-value {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.quota-val {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quota-track {
+  width: 100%;
+  max-width: 140px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: #e5eaee;
+  overflow: hidden;
+}
+
+.quota-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00bebd, #009c9d);
+}
+
+.team-footer-card {
+  padding: 16px 18px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #f3fbfb 0%, #f8fbfc 100%);
+  border: 1px solid #e3f2f2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.team-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.team-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #00bebd, #009394);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.team-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.team-sub {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.backing-tag {
+  padding: 1px 8px;
+  border-radius: 4px;
+  background-color: #ffffff;
+  border: 1px solid #d7efef;
+  color: var(--brand-dark);
+  font-size: 12px;
+}
+
+.standalone-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--brand-dark);
+  padding: 6px 12px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  border: 1px solid #d5efef;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.standalone-link:hover {
+  background-color: var(--brand-soft);
+  border-color: var(--brand);
+}
+
+.empty-detail {
+  padding: 72px 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .detail-header {
+    flex-direction: column;
+    padding: 18px 20px;
+  }
+
+  .detail-body {
+    padding: 18px 20px 24px;
+  }
+
+  .specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+</style>

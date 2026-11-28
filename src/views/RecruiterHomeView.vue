@@ -10,20 +10,14 @@ import {
 import BossSelect from '../components/BossSelect.vue'
 import BossMultiSelect from '../components/BossMultiSelect.vue'
 import BossDatePicker from '../components/BossDatePicker.vue'
+import BossTagSelect from '../components/BossTagSelect.vue'
 import NavIcon from '../components/NavIcon.vue'
-
-function splitTags(value) {
-  return String(value || '')
-    .split(/[,，、;；\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
 
 function defaultForm() {
   return {
     title: '',
     type: '科研',
-    directions: '',
+    directions: [],
     grades: [],
     quota: 3,
     gpa_req: '不限',
@@ -71,7 +65,7 @@ const cetOptions = computed(() =>
   appStore.constants.CET_LEVELS.map((c) => ({ value: c, label: c })),
 )
 
-const parsedDirections = computed(() => splitTags(form.directions))
+const directionPresets = computed(() => appStore.constants.DIRECTION_PRESETS || [])
 
 function handleCreate() {
   if (creating.value) return
@@ -80,7 +74,7 @@ function handleCreate() {
     const created = createProject({
       ...form,
       grade_req: form.grades.length ? form.grades.join(', ') : '不限',
-      directions: parsedDirections.value,
+      directions: form.directions,
     })
     creating.value = false
     if (created) {
@@ -126,7 +120,7 @@ function cancelForm() {
         <header class="publish-card-head">
           <div>
             <h2>发布新项目</h2>
-            <p>填写项目招募条件与介绍，发布后 30 分钟内可直接修改要求。</p>
+            <p>带 <span class="req-star" aria-hidden="true">*</span> 为必填项，发布后 30 分钟内可直接修改要求。</p>
           </div>
           <span class="status-chip teal">
             {{ isLeader ? '团队负责人发布（需教师背书）' : '教师直接发布' }}
@@ -136,7 +130,9 @@ function cancelForm() {
         <form class="publish-form" @submit.prevent="handleCreate">
           <div class="form-grid">
             <div class="form-field">
-              <label class="field-label" for="proj-title">项目名称</label>
+              <label class="field-label" for="proj-title">
+                项目名称<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <input
                 id="proj-title"
                 v-model="form.title"
@@ -147,7 +143,9 @@ function cancelForm() {
             </div>
 
             <div class="form-field">
-              <label class="field-label">项目类型</label>
+              <label class="field-label">
+                项目类型<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <BossSelect
                 v-model="form.type"
                 placeholder="请选择项目类型"
@@ -156,7 +154,9 @@ function cancelForm() {
             </div>
 
             <div v-if="isLeader" class="form-field">
-              <label class="field-label" for="proj-backing">背书教师工号（必填）</label>
+              <label class="field-label" for="proj-backing">
+                背书教师工号<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <input
                 id="proj-backing"
                 v-model="form.backingTeacherNumber"
@@ -167,19 +167,12 @@ function cancelForm() {
             </div>
 
             <div class="form-field">
-              <label class="field-label" for="proj-directions">方向标签（逗号分隔）</label>
-              <input
-                id="proj-directions"
+              <label class="field-label">方向标签</label>
+              <BossTagSelect
                 v-model="form.directions"
-                type="text"
-                class="field-input"
-                placeholder="如：深度学习, 计算机视觉"
+                :presets="directionPresets"
+                placeholder="选择或输入方向标签，按回车添加"
               />
-              <div v-if="parsedDirections.length" class="tag-preview-row">
-                <span v-for="tag in parsedDirections" :key="tag" class="preview-tag">
-                  {{ tag }}
-                </span>
-              </div>
             </div>
 
             <div class="form-field">
@@ -192,7 +185,9 @@ function cancelForm() {
             </div>
 
             <div class="form-field">
-              <label class="field-label" for="proj-quota">名额</label>
+              <label class="field-label" for="proj-quota">
+                名额<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <input
                 id="proj-quota"
                 v-model.number="form.quota"
@@ -446,22 +441,6 @@ function cancelForm() {
 
 .field-textarea::placeholder {
   color: #a6b0bc;
-}
-
-.tag-preview-row {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.preview-tag {
-  font-size: 11.5px;
-  padding: 2px 9px;
-  border-radius: 6px;
-  background-color: var(--brand-soft);
-  color: var(--brand-dark);
-  font-weight: 500;
 }
 
 .boss-checkbox {

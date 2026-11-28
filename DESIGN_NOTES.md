@@ -20,7 +20,7 @@
 ## 3. 下拉表单与日期选择器规范（重要约定）
 
 - **禁止使用浏览器原生 `<select>` 与原生 `<input type="datetime-local">` 默认样式**。
-- 全项目所有表单下拉框、筛选条件选择器统一复用 [BossSelect.vue](src/components/BossSelect.vue)（单选）与 [BossMultiSelect.vue](src/components/BossMultiSelect.vue)（多选），日期选择统一复用 [BossDatePicker.vue](src/components/BossDatePicker.vue)：
+- 全项目所有表单下拉框、筛选条件选择器统一复用 [BossSelect.vue](src/components/BossSelect.vue)（单选）与 [BossMultiSelect.vue](src/components/BossMultiSelect.vue)（多选），可选可自定义标签输入统一复用 [BossTagSelect.vue](src/components/BossTagSelect.vue)（技能标签 / 兴趣方向 / 方向标签），日期选择统一复用 [BossDatePicker.vue](src/components/BossDatePicker.vue)：
   - 圆角触发器（表单 `10px` / 紧凑筛选胶囊 `8px`），带 Hover/Focus 青绿描边与柔光阴影；
   - 右侧箭头带展开旋转动画；
   - 白色圆角弹出菜单（`12px–14px` 圆角、轻投影、青绿浅底选中态 + 对勾/勾选框/日历网格）；

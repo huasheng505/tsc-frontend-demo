@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { appStore, roomState } from '../../stores/appStore'
+import { appStore, getUniqueSupplementStudentCount, roomState } from '../../stores/appStore'
 import NavIcon from '../../components/NavIcon.vue'
 
 const pendingChangeCount = computed(
@@ -14,7 +14,7 @@ const totalProjects = computed(() => appStore.projects.length)
 const totalApplications = computed(() =>
   appStore.projects.reduce((sum, p) => sum + (Number(p.application_count) || 0), 0),
 )
-const unmatchedCount = computed(() => appStore.unmatchedStudents.length)
+const unmatchedCount = computed(() => getUniqueSupplementStudentCount())
 const participationRate = computed(() => {
   if (!totalStudents.value) return 0
   const matchedOrActive = Math.max(0, totalStudents.value - unmatchedCount.value + 2)

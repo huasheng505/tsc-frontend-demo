@@ -11,12 +11,14 @@ import {
   getGradeOptions,
   removeProjectManager,
   roomState,
+  showToast,
   submitExtensionRequest,
   updateProjectOrRequestChange,
 } from '../stores/appStore'
 import BossSelect from '../components/BossSelect.vue'
 import BossMultiSelect from '../components/BossMultiSelect.vue'
 import BossDatePicker from '../components/BossDatePicker.vue'
+import BossTagSelect from '../components/BossTagSelect.vue'
 import BossConfirmDialog from '../components/BossConfirmDialog.vue'
 import NavIcon from '../components/NavIcon.vue'
 
@@ -27,13 +29,6 @@ function parseGradeReq(gradeReq) {
     .split(/[,，、;；\s]+/)
     .map((item) => item.trim())
     .filter((item) => item && item !== '不限')
-}
-
-function splitTags(value) {
-  return String(value || '')
-    .split(/[,，、;；\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
 }
 
 const route = useRoute()
@@ -48,7 +43,7 @@ const showExtendModal = ref(false)
 const editForm = reactive({
   title: '',
   type: '科研',
-  directions: '',
+  directions: [],
   grades: [],
   quota: 1,
   gpa_req: '不限',
@@ -105,6 +100,7 @@ const gpaOptions = computed(() =>
 const cetOptions = computed(() =>
   appStore.constants.CET_LEVELS.map((c) => ({ value: c, label: c })),
 )
+const directionPresets = computed(() => appStore.constants.DIRECTION_PRESETS || [])
 
 const sortedApplicants = computed(() => {
   const enriched = rawApplicants.value.map((a) => ({
@@ -165,7 +161,9 @@ function askRemoveManager(m) {
 function askReject(a) {
   confirmState.mode = 'reject'
   confirmState.title = '确认拒绝学生投递'
-  confirmState.message = `确认拒绝「${a.name}（${a.number}）」的投递吗？拒绝后该学生将进入落选状态。`
+  confirmState.message = a.is_supplement_apply
+    ? `确认拒绝「${a.name}（${a.number}）」的补录投递吗？补录阶段投递被拒绝后不会进入补录池。`
+    : `确认拒绝「${a.name}（${a.number}）」的投递吗？拒绝后该学生将进入本项目补录池。`
   confirmState.confirmText = '确认拒绝'
   confirmState.payload = a
   confirmState.show = true
@@ -186,7 +184,7 @@ function openEditModal() {
   Object.assign(editForm, {
     title: project.value.title,
     type: project.value.type,
-    directions: (project.value.directions || []).join(', '),
+    directions: [...(project.value.directions || [])],
     grades: parseGradeReq(project.value.grade_req),
     quota: project.value.quota,
     gpa_req: project.value.gpa_req || '不限',
@@ -201,10 +199,20 @@ function openEditModal() {
 }
 
 function submitEdit() {
+  if (!String(editForm.title || '').trim()) {
+    showToast('请填写项目名称', 'error')
+    return
+  }
+  const quota = Number(editForm.quota)
+  if (!Number.isInteger(quota) || quota < 1) {
+    showToast('名额必须为不少于 1 的整数', 'error')
+    return
+  }
   const result = updateProjectOrRequestChange(projectId.value, {
     ...editForm,
+    quota,
     grade_req: editForm.grades.length ? editForm.grades.join(', ') : '不限',
-    directions: splitTags(editForm.directions),
+    directions: editForm.directions,
   })
   if (result) {
     showEditModal.value = false
@@ -368,6 +376,7 @@ onBeforeUnmount(() => {
                 <h3>{{ a.name }}</h3>
                 <span class="cand-number">{{ a.number }}</span>
                 <span class="status-chip" :class="statusTone(a)">{{ statusLabel(a) }}</span>
+                <span v-if="a.is_supplement_apply" class="status-chip teal">补录阶段投递</span>
               </div>
               <div class="cand-sub">
                 {{ a.major || '未填专业' }} · {{ a.grade || '未填年级' }} · 志愿顺序 {{ a.preference_order }} · 入组 {{ a.joined_group_count }} 组
@@ -449,16 +458,24 @@ onBeforeUnmount(() => {
 
           <div class="modal-grid">
             <div class="form-field">
-              <label class="field-label">项目名称</label>
+              <label class="field-label">
+                项目名称<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <input v-model="editForm.title" type="text" class="field-input" />
             </div>
             <div class="form-field">
-              <label class="field-label">项目类型</label>
+              <label class="field-label">
+                项目类型<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <BossSelect v-model="editForm.type" :options="typeOptions" />
             </div>
             <div class="form-field">
-              <label class="field-label">方向标签（逗号分隔）</label>
-              <input v-model="editForm.directions" type="text" class="field-input" />
+              <label class="field-label">方向标签</label>
+              <BossTagSelect
+                v-model="editForm.directions"
+                :presets="directionPresets"
+                placeholder="选择或输入方向标签，按回车添加"
+              />
             </div>
             <div class="form-field">
               <label class="field-label">年级要求（可多选）</label>
@@ -469,7 +486,9 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="form-field">
-              <label class="field-label">名额</label>
+              <label class="field-label">
+                名额<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <input v-model.number="editForm.quota" type="number" min="1" class="field-input" />
             </div>
             <div class="form-field">
@@ -521,7 +540,9 @@ onBeforeUnmount(() => {
 
           <div class="modal-stack">
             <div class="form-field">
-              <label class="field-label">新的报名截止时间（默认当日 24:00 截止）</label>
+              <label class="field-label">
+                新的报名截止时间（默认当日 24:00 截止）<span class="req-star" aria-hidden="true">*</span>
+              </label>
               <BossDatePicker v-model="extendForm.deadline" />
             </div>
             <div class="form-field">

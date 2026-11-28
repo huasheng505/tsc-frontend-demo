@@ -1,17 +1,16 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   appStore,
+  getProjectSupplementPool,
   roomState,
   sendSupplementInvite,
 } from '../stores/appStore'
 import NavIcon from '../components/NavIcon.vue'
 
-const selectedStudent = ref(null)
-const selectedProject = ref(null)
+const selectedProjectId = ref(null)
 
 const win = computed(() => appStore.supplementWindow)
-const students = computed(() => appStore.unmatchedStudents)
 
 const unfilledProjects = computed(() => {
   const uid = appStore.user?.id
@@ -23,12 +22,35 @@ const unfilledProjects = computed(() => {
   )
 })
 
-function handleInvite() {
-  if (!selectedStudent.value || !selectedProject.value || !win.value?.open) return
-  if (sendSupplementInvite(selectedProject.value.id, selectedStudent.value.id)) {
-    selectedStudent.value = null
-    selectedProject.value = null
-  }
+watch(
+  unfilledProjects,
+  (list) => {
+    if (list.length === 0) {
+      selectedProjectId.value = null
+      return
+    }
+    if (!list.some((p) => p.id === selectedProjectId.value)) {
+      selectedProjectId.value = list[0].id
+    }
+  },
+  { immediate: true },
+)
+
+const selectedProject = computed(
+  () => unfilledProjects.value.find((p) => p.id === selectedProjectId.value) || null,
+)
+
+const projectPoolStudents = computed(() =>
+  selectedProject.value ? getProjectSupplementPool(selectedProject.value.id) : [],
+)
+
+function poolCount(projectId) {
+  return getProjectSupplementPool(projectId).length
+}
+
+function handleInvite(studentId) {
+  if (!selectedProject.value || !win.value?.open) return
+  sendSupplementInvite(selectedProject.value.id, studentId)
 }
 </script>
 
@@ -37,7 +59,7 @@ function handleInvite() {
     <header class="page-header">
       <div>
         <h1>补录邀约</h1>
-        <p>补录窗口开启期间，可从落选/未匹配学生池中挑选合适人选向名额未满项目发起邀约。</p>
+        <p>补录以项目为单位：仅首轮投递该项目且录取失败进入补录池的学生可由导师主动邀约；补录阶段新投递的学生请在「项目招募」中按正常流程筛选录取。</p>
       </div>
     </header>
 
@@ -46,55 +68,18 @@ function handleInvite() {
       <span>
         {{
           win?.open
-            ? '补录窗口已开启：从左侧选择落选学生、右侧选择未招满项目，发出反向邀约后等待学生确认入组。'
-            : '补录窗口未开启，暂不能发送反向邀约。'
+            ? '补录窗口已开启：先在左侧选择您的未招满项目，再向该项目补录池中（首轮投递未录取）的学生发起主动邀约。'
+            : '补录窗口未开启，暂不能发送补录邀约。'
         }}
       </span>
     </div>
 
     <div class="pairing-grid">
-      <!-- Left: Unmatched Students -->
-      <section class="boss-card pool-panel">
-        <header class="panel-head">
-          <h2>落选学生（{{ students.length }}）</h2>
-          <span>点击选择目标学生</span>
-        </header>
-
-        <div v-if="students.length === 0" class="empty-panel">
-          暂无可邀约的落选学生
-        </div>
-
-        <div v-else class="select-list">
-          <button
-            v-for="s in students"
-            :key="s.id"
-            type="button"
-            class="select-item"
-            :class="{ selected: selectedStudent?.id === s.id }"
-            @click="selectedStudent = s"
-          >
-            <div class="item-top">
-              <strong>{{ s.name }}</strong>
-              <span class="item-number">{{ s.number }}</span>
-            </div>
-            <div class="item-meta">
-              {{ s.major || '-' }} · {{ s.grade || '-' }} · 绩点 {{ s.gpa_rank || '未填' }} · {{ s.cet_level || '未填' }}
-            </div>
-            <div class="item-bottom">
-              <div class="mini-tags">
-                <span v-for="sk in s.skills" :key="sk" class="mini-tag">{{ sk }}</span>
-              </div>
-              <span class="group-count">入组 {{ s.joined_group_count || 0 }} 组</span>
-            </div>
-          </button>
-        </div>
-      </section>
-
-      <!-- Right: Unfilled Projects -->
+      <!-- Left: My Unfilled Projects -->
       <section class="boss-card pool-panel">
         <header class="panel-head">
           <h2>我的未招满项目（{{ unfilledProjects.length }}）</h2>
-          <span>点击选择目标项目</span>
+          <span>点击切换对应项目补录池</span>
         </header>
 
         <div v-if="unfilledProjects.length === 0" class="empty-panel">
@@ -108,45 +93,96 @@ function handleInvite() {
             type="button"
             class="select-item"
             :class="{ selected: selectedProject?.id === p.id }"
-            @click="selectedProject = p"
+            @click="selectedProjectId = p.id"
           >
             <div class="item-top">
               <strong>{{ p.title }}</strong>
-              <span class="remain-text">剩余 {{ p.quota - p.committed }} 名额</span>
             </div>
             <div class="item-meta">
               {{ p.team_name }} · 绩点 {{ p.gpa_req }} · 四六级 {{ p.cet_req }}
             </div>
             <div class="item-bottom">
-              <span class="status-chip teal">{{ p.type }}</span>
+              <div class="mini-tags">
+                <span class="status-chip teal">{{ p.type }}</span>
+                <span class="status-chip" :class="poolCount(p.id) > 0 ? 'warning' : 'neutral'">
+                  补录池 {{ poolCount(p.id) }} 人
+                </span>
+              </div>
               <span class="group-count">已录 {{ p.committed }}/{{ p.quota }}</span>
             </div>
           </button>
         </div>
       </section>
-    </div>
 
-    <!-- Bottom Pairing Action Bar -->
-    <div class="boss-card action-footer-card">
-      <div class="pairing-preview">
-        <span class="preview-label">当前配对：</span>
-        <span class="preview-pill" :class="{ filled: Boolean(selectedStudent) }">
-          {{ selectedStudent ? `${selectedStudent.name}（${selectedStudent.number}）` : '未选择学生' }}
-        </span>
-        <span class="preview-arrow">→</span>
-        <span class="preview-pill" :class="{ filled: Boolean(selectedProject) }">
-          {{ selectedProject ? selectedProject.title : '未选择项目' }}
-        </span>
-      </div>
+      <!-- Right: Project-scoped Supplement Pool -->
+      <section class="boss-card pool-panel">
+        <header class="panel-head">
+          <h2>
+            {{ selectedProject ? `「${selectedProject.title}」补录池` : '项目补录池' }}
+          </h2>
+          <span>仅含首轮投递本项目且录取失败的学生</span>
+        </header>
 
-      <button
-        type="button"
-        class="btn-primary"
-        :disabled="!selectedStudent || !selectedProject || !win?.open"
-        @click="handleInvite"
-      >
-        发送邀约
-      </button>
+        <div v-if="!selectedProject" class="empty-panel">
+          请先在左侧选择一个名额未满的项目
+        </div>
+
+        <template v-else>
+          <div class="project-pool-summary">
+            <span>
+              已录 <strong>{{ selectedProject.committed }}/{{ selectedProject.quota }}</strong>
+            </span>
+            <span>年级 {{ selectedProject.grade_req || '不限' }} · 绩点 {{ selectedProject.gpa_req || '不限' }}</span>
+          </div>
+
+          <div v-if="projectPoolStudents.length === 0" class="empty-panel">
+            「{{ selectedProject.title }}」补录池暂无学生（仅首轮投递本项目且录取失败的学生会进入此处）
+          </div>
+
+          <div v-else class="select-list">
+            <article
+              v-for="s in projectPoolStudents"
+              :key="`${selectedProject.id}-${s.id}`"
+              class="candidate-card"
+            >
+              <div class="item-top">
+                <div class="cand-title-group">
+                  <strong>{{ s.name }}</strong>
+                </div>
+                <span v-if="s.preference_order" class="order-chip">
+                  第 {{ s.preference_order }} 志愿
+                </span>
+              </div>
+
+              <div class="item-meta">
+                {{ s.major || '-' }} · {{ s.grade || '-' }} · 绩点 {{ s.gpa_rank || '未填' }} · {{ s.cet_level || '未填' }}
+              </div>
+
+              <div v-if="(s.skills && s.skills.length) || (s.interests && s.interests.length)" class="mini-tags">
+                <span v-for="sk in s.skills" :key="`sk-${sk}`" class="mini-tag">{{ sk }}</span>
+                <span v-for="it in s.interests" :key="`it-${it}`" class="mini-tag interest">{{ it }}</span>
+              </div>
+
+              <div class="cand-footer">
+                <span class="group-count">入组 {{ s.joined_group_count || 0 }} 组</span>
+
+                <span v-if="s.invited" class="status-chip success">
+                  已发邀约 · 待确认
+                </span>
+                <button
+                  v-else
+                  type="button"
+                  class="btn-primary btn-sm"
+                  :disabled="!win?.open"
+                  @click="handleInvite(s.id)"
+                >
+                  {{ win?.open ? '发起补录邀约' : '窗口未开启' }}
+                </button>
+              </div>
+            </article>
+          </div>
+        </template>
+      </section>
     </div>
   </section>
 </template>
@@ -177,9 +213,9 @@ function handleInvite() {
 
 .pairing-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 16px;
-  margin-bottom: 16px;
+  align-items: start;
 }
 
 .pool-panel {
@@ -193,7 +229,8 @@ function handleInvite() {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .panel-head h2 {
@@ -237,11 +274,29 @@ function handleInvite() {
   box-shadow: 0 4px 14px rgba(0, 190, 189, 0.12);
 }
 
+.candidate-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #e6eaef;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .item-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cand-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .item-top strong {
@@ -254,16 +309,13 @@ function handleInvite() {
   color: var(--brand-dark);
 }
 
-.item-number {
+.order-chip {
   font-size: 12px;
-  color: var(--text-muted);
-}
-
-.remain-text {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--danger);
-  white-space: nowrap;
+  color: var(--brand-dark);
+  background-color: var(--brand-soft);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
 }
 
 .item-meta {
@@ -271,17 +323,25 @@ function handleInvite() {
   color: var(--text-secondary);
 }
 
-.item-bottom {
+.item-bottom,
+.cand-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.cand-footer {
+  padding-top: 4px;
+  border-top: 1px dashed #eef1f5;
 }
 
 .mini-tags {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .mini-tag {
@@ -292,10 +352,33 @@ function handleInvite() {
   color: #4b5563;
 }
 
+.mini-tag.interest {
+  background-color: #f0fdfa;
+  color: #0f766e;
+}
+
 .group-count {
   font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+.project-pool-summary {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #f8fafb;
+  border: 1px solid #eef2f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.project-pool-summary strong {
+  color: var(--text-primary);
 }
 
 .empty-panel {
@@ -305,48 +388,7 @@ function handleInvite() {
   color: var(--text-muted);
 }
 
-.action-footer-card {
-  padding: 16px 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.pairing-preview {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.preview-label {
-  color: var(--text-secondary);
-  font-weight: 500;
-}
-
-.preview-pill {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background-color: #f3f4f6;
-  color: var(--text-muted);
-  font-size: 12.5px;
-}
-
-.preview-pill.filled {
-  background-color: var(--brand-soft);
-  color: var(--brand-dark);
-  font-weight: 600;
-}
-
-.preview-arrow {
-  color: var(--brand-dark);
-  font-weight: 700;
-}
-
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .pairing-grid {
     grid-template-columns: 1fr;
   }

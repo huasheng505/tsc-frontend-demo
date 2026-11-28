@@ -276,3 +276,9 @@ a {
     font-size: 16px;
   }
 }
+
+.req-star {
+  color: var(--danger);
+  margin-left: 3px;
+  font-weight: 600;
+}

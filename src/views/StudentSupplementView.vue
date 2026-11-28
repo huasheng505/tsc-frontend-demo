@@ -16,7 +16,7 @@ const windowBannerText = computed(() => {
     const target = new Date(String(win.value.closesAt).replace(' ', 'T'))
     const days = Math.max(0, Math.ceil((target.getTime() - Date.now()) / 86400000))
     const mmdd = String(win.value.closesAt || '').slice(5, 10)
-    return `补录窗口已开启：剩余 ${days} 天（至 ${mmdd} 23:59），未匹配同学可直接再次投递仍有空缺的项目`
+    return `补录窗口已开启：剩余 ${days} 天（至 ${mmdd} 23:59），未匹配同学可在此补投仍有空缺的项目（按正常流程筛选录取），也可在「收到的邀约」查看首轮落选项目发来的主动邀约`
   }
   return win.value.closeReason
     ? `补录窗口未开启：${win.value.closeReason}`
@@ -34,7 +34,7 @@ const poolProjects = computed(() => {
 
 function handleApply(project) {
   if (!win.value?.open) return
-  openApplyDialog(project)
+  openApplyDialog(project, null, { isSupplement: true })
 }
 </script>
 
@@ -43,7 +43,7 @@ function handleApply(project) {
     <header class="page-header">
       <div>
         <h1>补录项目</h1>
-        <p>首轮未匹配或落选同学可在此浏览仍有名额的开放项目并提交补录志愿。</p>
+        <p>首轮未匹配或落选同学可在此向仍有名额的开放项目发起补录投递，投递后将由导师按正常流程进行筛选与录取。</p>
       </div>
       <router-link to="/student/invitations" class="btn-secondary">
         <span>查看收到的邀约</span>

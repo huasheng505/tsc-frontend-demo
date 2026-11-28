@@ -4,6 +4,48 @@ export const CONSTANTS = {
   GPA_LEVELS: ['前10%', '前30%', '前50%', '不限'],
   CET_LEVELS: ['未通过', '已过四级', '已过六级', '不限'],
   PROJECT_TYPES: ['科研', '竞赛', '工程实践', '创新创业'],
+  SKILL_PRESETS: [
+    'Python',
+    'Java',
+    'C/C++',
+    'JavaScript',
+    'TypeScript',
+    'Vue',
+    'React',
+    'Spring Boot',
+    'Node.js',
+    'PyTorch',
+    'TensorFlow',
+    'SQL / MySQL',
+    'Linux',
+    'Git',
+    'Docker',
+    'OpenCV',
+    'STM32 / 嵌入式',
+    '微信小程序',
+    'Figma / UI设计',
+    '数据分析',
+  ],
+  DIRECTION_PRESETS: [
+    '深度学习',
+    '计算机视觉',
+    '大模型应用',
+    '自然语言处理',
+    '软件工程',
+    '程序分析',
+    'Web前端',
+    '后端架构',
+    '分布式系统',
+    '嵌入式AI',
+    '高性能计算',
+    '网络安全',
+    '算法竞赛',
+    '医学影像',
+    '语音交互',
+    '无障碍设计',
+    '数据分析',
+    '创新创业',
+  ],
   APPLICATION_STATUS: {
     pending: '待筛选',
     interview: '面试中',
@@ -675,52 +717,114 @@ const INITIAL_PROJECT_MANAGERS = {
   7: [],
 }
 
-const INITIAL_UNMATCHED_STUDENTS = [
-  {
-    id: 107,
-    name: '陈梓涵',
-    number: 'S9007',
-    major: '计算机科学与技术',
-    grade: '2024级',
-    gpa_rank: '前30%',
-    cet_level: '已过六级',
-    joined_group_count: 0,
-    skills: ['Python', 'Java', 'MySQL'],
-  },
-  {
-    id: 108,
-    name: '黄子墨',
-    number: 'S9008',
-    major: '软件工程',
-    grade: '2023级',
-    gpa_rank: '前50%',
-    cet_level: '已过四级',
-    joined_group_count: 0,
-    skills: ['Vue', 'Node.js', 'Docker'],
-  },
-  {
-    id: 109,
-    name: '许知行',
-    number: 'S9009',
-    major: '人工智能',
-    grade: '2025级',
-    gpa_rank: '前10%',
-    cet_level: '已过六级',
-    joined_group_count: 1,
-    skills: ['C++', 'PyTorch', 'CUDA'],
-  },
-  {
-    id: 110,
-    name: '杨乐怡',
-    number: 'S9010',
-    major: '信息安全',
-    grade: '2024级',
-    gpa_rank: '前30%',
-    cet_level: '已过四级',
-    joined_group_count: 0,
-    skills: ['Linux', 'Python', '网络协议'],
-  },
-]
+const INITIAL_PROJECT_SUPPLEMENT_POOLS = {
+  1: [
+    {
+      id: 107,
+      name: '陈梓涵',
+      number: 'S9007',
+      major: '计算机科学与技术',
+      grade: '2024级',
+      gpa_rank: '前30%',
+      cet_level: '已过六级',
+      joined_group_count: 0,
+      skills: ['Python', 'Java', 'SQL / MySQL'],
+      interests: ['软件工程', '程序分析'],
+      preference_order: 2,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-22 14:20:00',
+      invited: false,
+    },
+    {
+      id: 108,
+      name: '黄子墨',
+      number: 'S9008',
+      major: '软件工程',
+      grade: '2023级',
+      gpa_rank: '前50%',
+      cet_level: '已过四级',
+      joined_group_count: 0,
+      skills: ['Java', 'Git', 'Docker'],
+      interests: ['大模型应用', '后端架构'],
+      preference_order: 3,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-23 19:10:00',
+      invited: false,
+    },
+  ],
+  2: [
+    {
+      id: 109,
+      name: '许知行',
+      number: 'S9009',
+      major: '人工智能',
+      grade: '2025级',
+      gpa_rank: '前10%',
+      cet_level: '已过六级',
+      joined_group_count: 1,
+      skills: ['C/C++', 'PyTorch', 'OpenCV'],
+      interests: ['深度学习', '计算机视觉', '医学影像'],
+      preference_order: 1,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-21 09:40:00',
+      invited: false,
+    },
+  ],
+  3: [
+    {
+      id: 108,
+      name: '黄子墨',
+      number: 'S9008',
+      major: '软件工程',
+      grade: '2023级',
+      gpa_rank: '前50%',
+      cet_level: '已过四级',
+      joined_group_count: 0,
+      skills: ['Vue', 'Node.js', 'Docker'],
+      interests: ['Web前端', '后端架构'],
+      preference_order: 2,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-22 20:05:00',
+      invited: false,
+    },
+  ],
+  6: [
+    {
+      id: 110,
+      name: '杨乐怡',
+      number: 'S9010',
+      major: '数字媒体技术',
+      grade: '2024级',
+      gpa_rank: '前30%',
+      cet_level: '已过四级',
+      joined_group_count: 0,
+      skills: ['Vue', '微信小程序', 'Figma / UI设计'],
+      interests: ['语音交互', '无障碍设计'],
+      preference_order: 1,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-23 11:30:00',
+      invited: false,
+    },
+  ],
+  7: [
+    {
+      id: 109,
+      name: '许知行',
+      number: 'S9009',
+      major: '人工智能',
+      grade: '2025级',
+      gpa_rank: '前10%',
+      cet_level: '已过六级',
+      joined_group_count: 1,
+      skills: ['C/C++', 'Linux', 'Docker'],
+      interests: ['分布式系统', '高性能计算'],
+      preference_order: 2,
+      pool_source: '首轮落选',
+      applied_at: '2026-11-24 16:45:00',
+      invited: false,
+    },
+  ],
+}
 
 const INITIAL_CHANGE_REQUESTS = [
   {
@@ -1341,10 +1445,16 @@ export const appStore = reactive({
       list.map((m) => ({ ...m })),
     ]),
   ),
-  unmatchedStudents: INITIAL_UNMATCHED_STUDENTS.map((s) => ({
-    ...s,
-    skills: [...s.skills],
-  })),
+  projectSupplementPools: Object.fromEntries(
+    Object.entries(INITIAL_PROJECT_SUPPLEMENT_POOLS).map(([k, list]) => [
+      k,
+      list.map((s) => ({
+        ...s,
+        skills: [...(s.skills || [])],
+        interests: [...(s.interests || [])],
+      })),
+    ]),
+  ),
   changeRequests: INITIAL_CHANGE_REQUESTS.map((cr) => ({
     ...cr,
     current: cr.current ? { ...cr.current } : {},
@@ -1367,6 +1477,7 @@ export const appStore = reactive({
     show: false,
     project: null,
     order: 1,
+    isSupplement: false,
     busy: false,
     error: '',
     onSuccess: null,
@@ -1459,13 +1570,32 @@ export function markAllNotificationsRead() {
   }
 }
 
-export function openApplyDialog(project, onSuccess = null) {
+export function getProjectSupplementPool(projectId) {
+  if (!projectId) return []
+  return appStore.projectSupplementPools[projectId] || []
+}
+
+export function getUniqueSupplementStudentCount() {
+  const ids = new Set()
+  appStore.projects.forEach((p) => {
+    if (roomState(p) === '报名中' && Number(p.committed) < Number(p.quota)) {
+      const pool = appStore.projectSupplementPools[p.id] || []
+      pool.forEach((s) => {
+        if (!s.invited) ids.add(s.id)
+      })
+    }
+  })
+  return ids.size
+}
+
+export function openApplyDialog(project, onSuccess = null, options = {}) {
   const maxOrder = Math.max(
     0,
     ...appStore.myApplications.map((a) => Number(a.preference_order) || 0),
   )
   appStore.applyDialog.project = project
   appStore.applyDialog.order = Math.min(99, maxOrder + 1)
+  appStore.applyDialog.isSupplement = Boolean(options?.isSupplement)
   appStore.applyDialog.busy = false
   appStore.applyDialog.error = ''
   appStore.applyDialog.onSuccess = onSuccess
@@ -1476,6 +1606,7 @@ export function closeApplyDialog() {
   if (appStore.applyDialog.busy) return
   appStore.applyDialog.show = false
   appStore.applyDialog.project = null
+  appStore.applyDialog.isSupplement = false
   appStore.applyDialog.error = ''
   appStore.applyDialog.onSuccess = null
 }
@@ -1493,6 +1624,7 @@ export function submitApplyDialog() {
   setTimeout(() => {
     const callback = d.onSuccess
     const targetProject = d.project
+    const isSupplement = d.isSupplement
     const projectTitle = targetProject?.title || '目标项目'
 
     if (targetProject?.id) {
@@ -1534,13 +1666,57 @@ export function submitApplyDialog() {
           return_reason: null,
         })
       }
+
+      if (!appStore.projectApplicants[targetProject.id]) {
+        appStore.projectApplicants[targetProject.id] = []
+      }
+      const applicants = appStore.projectApplicants[targetProject.id]
+      const stuId = appStore.user?.id || 101
+      const existingApplicant = applicants.find((a) => a.student_id === stuId)
+      if (existingApplicant) {
+        existingApplicant.application_status = 'pending'
+        existingApplicant.admission_status = null
+        existingApplicant.preference_order = order
+        existingApplicant.applied_at = nowStr
+        existingApplicant.is_supplement_apply = isSupplement
+      } else {
+        const prof = appStore.studentProfile
+        applicants.unshift({
+          application_id: appId,
+          student_id: stuId,
+          name: appStore.user?.name || '林晓',
+          number: appStore.user?.number || 'S9001',
+          major: prof.major || '未填专业',
+          grade: prof.grade || '未填年级',
+          gpa_rank: prof.gpa_rank || '未填',
+          cet_level: prof.cet_level || '未填',
+          application_status: 'pending',
+          admission_status: null,
+          preference_order: order,
+          joined_group_count: appStore.myApplications.filter(
+            (a) => a.admission_status === 'joined',
+          ).length,
+          applied_at: nowStr,
+          skills: [...(prof.skills || [])],
+          interests: [...(prof.interests || [])],
+          join_reason: prof.join_reason || '',
+          expected_gain: prof.expected_gain || '',
+          is_supplement_apply: isSupplement,
+        })
+      }
     }
 
     d.busy = false
     d.show = false
     d.project = null
+    d.isSupplement = false
     d.onSuccess = null
-    showToast(`已投递「${projectTitle}」（第 ${order} 志愿）`, 'success')
+    showToast(
+      isSupplement
+        ? `已向「${projectTitle}」提交补录投递（第 ${order} 志愿），将按正常流程由导师筛选录取`
+        : `已投递「${projectTitle}」（第 ${order} 志愿）`,
+      'success',
+    )
     if (typeof callback === 'function') {
       callback(order)
     }
@@ -1676,6 +1852,11 @@ export function createProject(payload) {
     showToast('请填写项目名称', 'error')
     return null
   }
+  const type = (payload.type || '').trim()
+  if (!type) {
+    showToast('请选择项目类型', 'error')
+    return null
+  }
   const quota = Number(payload.quota)
   if (!Number.isInteger(quota) || quota < 1) {
     showToast('名额必须为不少于 1 的整数', 'error')
@@ -1695,7 +1876,7 @@ export function createProject(payload) {
   const newProject = {
     id,
     title,
-    type: payload.type || '科研',
+    type,
     directions: Array.isArray(payload.directions) ? [...payload.directions] : [],
     grade_req: (payload.grade_req || '').trim() || '不限',
     quota,
@@ -1720,6 +1901,7 @@ export function createProject(payload) {
   appStore.projects.unshift(newProject)
   appStore.projectApplicants[id] = []
   appStore.projectManagers[id] = []
+  appStore.projectSupplementPools[id] = []
   showToast('项目已发布', 'success')
   return newProject
 }
@@ -1895,7 +2077,33 @@ export function actOnApplicant(projectId, studentId, action) {
   if (action === 'reject') {
     applicant.application_status = 'rejected'
     applicant.admission_status = 'rejected'
-    showToast(`已拒绝「${applicant.name}」的投递`, 'info')
+    if (!applicant.is_supplement_apply) {
+      if (!appStore.projectSupplementPools[projectId]) {
+        appStore.projectSupplementPools[projectId] = []
+      }
+      const pool = appStore.projectSupplementPools[projectId]
+      if (!pool.some((s) => s.id === applicant.student_id)) {
+        pool.unshift({
+          id: applicant.student_id,
+          name: applicant.name,
+          number: applicant.number,
+          major: applicant.major || '未填专业',
+          grade: applicant.grade || '未填年级',
+          gpa_rank: applicant.gpa_rank || '未填',
+          cet_level: applicant.cet_level || '未填',
+          joined_group_count: applicant.joined_group_count || 0,
+          skills: [...(applicant.skills || [])],
+          interests: [...(applicant.interests || [])],
+          preference_order: applicant.preference_order || 1,
+          pool_source: '首轮落选',
+          applied_at: applicant.applied_at || new Date().toISOString().slice(0, 19).replace('T', ' '),
+          invited: false,
+        })
+      }
+      showToast(`已拒绝「${applicant.name}」的投递，学生已进入本项目补录池`, 'info')
+    } else {
+      showToast(`已拒绝「${applicant.name}」的补录投递`, 'info')
+    }
     return true
   }
   return false
@@ -1907,24 +2115,51 @@ export function sendSupplementInvite(projectId, studentId) {
     return false
   }
   const project = appStore.projects.find((p) => p.id === projectId)
-  const studentIdx = appStore.unmatchedStudents.findIndex((s) => s.id === studentId)
-  if (!project || studentIdx === -1) return false
+  if (!project) {
+    showToast('未找到目标项目', 'error')
+    return false
+  }
+  if (roomState(project) !== '报名中' || Number(project.committed) >= Number(project.quota)) {
+    showToast('该项目当前不可发起补录邀约（已停止或名额已满）', 'error')
+    return false
+  }
+  const pool = appStore.projectSupplementPools[projectId] || []
+  const entry = pool.find((s) => s.id === studentId)
+  if (!entry) {
+    showToast('只有首轮投递本项目且录取失败进入补录池的学生才可主动邀约', 'error')
+    return false
+  }
+  if (entry.invited) {
+    showToast('已向该学生发送过本项目补录邀约', 'info')
+    return false
+  }
 
-  const student = appStore.unmatchedStudents[studentIdx]
   const nowStr = new Date().toISOString().slice(0, 19).replace('T', ' ')
-  appStore.myInvitations.unshift({
-    id: Date.now(),
-    project_id: project.id,
-    title: project.title,
-    type: project.type,
-    team_name: project.team_name,
-    recruiter_name: appStore.user?.name || project.recruiter_name,
-    status: 'pending',
-    created_at: nowStr,
-    expires_at: '2026-12-05 23:59:00',
+  entry.invited = true
+  entry.invited_at = nowStr
+
+  if (entry.id === 101) {
+    appStore.myInvitations.unshift({
+      id: Date.now(),
+      project_id: project.id,
+      title: project.title,
+      type: project.type,
+      team_name: project.team_name,
+      recruiter_name: appStore.user?.name || project.recruiter_name,
+      status: 'pending',
+      created_at: nowStr,
+      expires_at: appStore.supplementWindow.closesAt || '2026-12-05 23:59:00',
+    })
+  }
+
+  appendAuditEvent({
+    event_type: 'invitation.send',
+    target_type: 'invitation',
+    target_id: project.id,
+    summary: `向本项目补录池学生 ${entry.name}（${entry.number}）发起「${project.title}」补录邀约`,
+    detail: { projectId: project.id, studentId: entry.id, number: entry.number },
   })
-  appStore.unmatchedStudents.splice(studentIdx, 1)
-  showToast(`已向「${student.name}」发送补录邀约，等待学生确认`, 'success')
+  showToast(`已向「${entry.name}」发送「${project.title}」的补录邀约，等待学生确认`, 'success')
   return true
 }
 

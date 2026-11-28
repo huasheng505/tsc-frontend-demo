@@ -2,21 +2,15 @@
 import { computed, reactive, ref } from 'vue'
 import { appStore, getGradeOptions, saveStudentProfile, showToast } from '../stores/appStore'
 import BossSelect from '../components/BossSelect.vue'
-
-function splitTags(value) {
-  return String(value || '')
-    .split(/[,，、;；\s]+/)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
+import BossTagSelect from '../components/BossTagSelect.vue'
 
 function createInitialForm() {
   const p = appStore.studentProfile
   return {
     major: p.major || '',
     grade: p.grade || '',
-    skills: (p.skills || []).join(', '),
-    interests: (p.interests || []).join(', '),
+    skills: Array.isArray(p.skills) ? [...p.skills] : [],
+    interests: Array.isArray(p.interests) ? [...p.interests] : [],
     gpa_rank: p.gpa_rank || '',
     cet_level: p.cet_level || '',
     email: p.email || '',
@@ -38,8 +32,8 @@ const cetOptions = computed(() =>
   appStore.constants.CET_LEVELS.map((c) => ({ value: c, label: c })),
 )
 
-const parsedSkills = computed(() => splitTags(form.skills))
-const parsedInterests = computed(() => splitTags(form.interests))
+const skillPresets = computed(() => appStore.constants.SKILL_PRESETS || [])
+const directionPresets = computed(() => appStore.constants.DIRECTION_PRESETS || [])
 
 const missingCoreCount = computed(() => {
   return ['major', 'grade', 'gpa_rank', 'cet_level'].filter(
@@ -49,13 +43,27 @@ const missingCoreCount = computed(() => {
 
 function handleSave() {
   if (busy.value) return
+  const requiredFields = [
+    { key: 'major', label: '专业' },
+    { key: 'grade', label: '年级' },
+    { key: 'gpa_rank', label: '绩点排名档位' },
+    { key: 'cet_level', label: '四六级档位' },
+  ]
+  const missing = requiredFields
+    .filter((f) => !String(form[f.key] || '').trim())
+    .map((f) => f.label)
+  if (missing.length > 0) {
+    showToast(`请先填写必填项：${missing.join('、')}`, 'error')
+    return
+  }
+
   busy.value = true
   setTimeout(() => {
     saveStudentProfile({
       major: form.major,
       grade: form.grade,
-      skills: parsedSkills.value,
-      interests: parsedInterests.value,
+      skills: form.skills,
+      interests: form.interests,
       gpa_rank: form.gpa_rank,
       cet_level: form.cet_level,
       email: form.email,
@@ -79,7 +87,7 @@ function handleReset() {
         <div>
           <h1>完善我的简历</h1>
           <p class="head-sub">
-            导师与团队将在筛选候选人时查看以下资料，核心字段请尽量填写完整。
+            带 <span class="req-star" aria-hidden="true">*</span> 为必填项，用于项目投递资格校验与导师初筛。
           </p>
         </div>
 
@@ -99,7 +107,9 @@ function handleReset() {
         <div class="form-grid">
           <!-- Row 1: Major & Grade -->
           <div class="form-field">
-            <label class="field-label" for="resume-major">专业</label>
+            <label class="field-label" for="resume-major">
+              专业<span class="req-star" aria-hidden="true">*</span>
+            </label>
             <input
               id="resume-major"
               v-model="form.major"
@@ -110,7 +120,9 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label">年级</label>
+            <label class="field-label">
+              年级<span class="req-star" aria-hidden="true">*</span>
+            </label>
             <BossSelect
               v-model="form.grade"
               placeholder="请选择年级"
@@ -120,44 +132,30 @@ function handleReset() {
 
           <!-- Row 2: Skills & Interests -->
           <div class="form-field">
-            <label class="field-label" for="resume-skills">技能标签（逗号分隔）</label>
-            <input
-              id="resume-skills"
+            <label class="field-label">技能标签</label>
+            <BossTagSelect
               v-model="form.skills"
-              type="text"
-              class="field-input"
-              placeholder="如：Python, 机器学习, Vue3"
+              :presets="skillPresets"
+              chip-tone="teal"
+              placeholder="选择常见技能或手动输入后回车"
             />
-            <div v-if="parsedSkills.length" class="tag-preview-row">
-              <span v-for="skill in parsedSkills" :key="skill" class="preview-tag teal">
-                {{ skill }}
-              </span>
-            </div>
           </div>
 
           <div class="form-field">
-            <label class="field-label" for="resume-interests">兴趣方向（逗号分隔）</label>
-            <input
-              id="resume-interests"
+            <label class="field-label">兴趣方向</label>
+            <BossTagSelect
               v-model="form.interests"
-              type="text"
-              class="field-input"
-              placeholder="如：深度学习, 计算机视觉"
+              :presets="directionPresets"
+              chip-tone="gray"
+              placeholder="选择研究/竞赛方向或手动输入后回车"
             />
-            <div v-if="parsedInterests.length" class="tag-preview-row">
-              <span
-                v-for="interest in parsedInterests"
-                :key="interest"
-                class="preview-tag gray"
-              >
-                {{ interest }}
-              </span>
-            </div>
           </div>
 
           <!-- Row 3: GPA & CET -->
           <div class="form-field">
-            <label class="field-label">绩点排名档位</label>
+            <label class="field-label">
+              绩点排名档位<span class="req-star" aria-hidden="true">*</span>
+            </label>
             <BossSelect
               v-model="form.gpa_rank"
               placeholder="请选择"
@@ -166,7 +164,9 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label">四六级档位</label>
+            <label class="field-label">
+              四六级档位<span class="req-star" aria-hidden="true">*</span>
+            </label>
             <BossSelect
               v-model="form.cet_level"
               placeholder="请选择"
@@ -316,31 +316,6 @@ function handleReset() {
 
 .field-textarea::placeholder {
   color: #a6b0bc;
-}
-
-.tag-preview-row {
-  margin-top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.preview-tag {
-  font-size: 11.5px;
-  padding: 2px 9px;
-  border-radius: 6px;
-  line-height: 1.5;
-}
-
-.preview-tag.teal {
-  background-color: var(--brand-soft);
-  color: var(--brand-dark);
-  font-weight: 500;
-}
-
-.preview-tag.gray {
-  background-color: #f3f4f6;
-  color: #4b5563;
 }
 
 .form-footer {

@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import {
   appStore,
   closeSupplementWindow,
   formatDateDeadline,
   formatDateTime,
+  getProjectSupplementPool,
   openSupplementWindow,
   roomState,
 } from '../../stores/appStore'
@@ -12,6 +13,7 @@ import BossSelect from '../../components/BossSelect.vue'
 import NavIcon from '../../components/NavIcon.vue'
 
 const durationWorkdays = ref(5)
+const selectedProjectId = ref(null)
 const closeModal = reactive({
   show: false,
   reason: '',
@@ -19,12 +21,37 @@ const closeModal = reactive({
 })
 
 const win = computed(() => appStore.supplementWindow)
-const students = computed(() => appStore.unmatchedStudents)
 const unfilledProjects = computed(() =>
   appStore.projects.filter(
     (p) => roomState(p) === '报名中' && Number(p.committed) < Number(p.quota),
   ),
 )
+
+watch(
+  unfilledProjects,
+  (list) => {
+    if (list.length === 0) {
+      selectedProjectId.value = null
+      return
+    }
+    if (!list.some((p) => p.id === selectedProjectId.value)) {
+      selectedProjectId.value = list[0].id
+    }
+  },
+  { immediate: true },
+)
+
+const selectedProject = computed(
+  () => unfilledProjects.value.find((p) => p.id === selectedProjectId.value) || null,
+)
+
+const selectedPoolStudents = computed(() =>
+  selectedProject.value ? getProjectSupplementPool(selectedProject.value.id) : [],
+)
+
+function poolCount(projectId) {
+  return getProjectSupplementPool(projectId).length
+}
 
 const workdayOptions = Array.from({ length: 10 }, (_, idx) => ({
   value: idx + 1,
@@ -79,7 +106,7 @@ onBeforeUnmount(() => {
     <div class="info-banner">
       <NavIcon name="layers" :size="17" />
       <span>
-        补录公示说明：左侧为已落选且暂未匹配的学生，右侧为仍有名额的开放项目；具体人选由招募者在窗口期主动发起邀约。
+        补录公示说明：补录按项目划分，右侧仅公示首轮投递该项目且录取失败进入补录池的学生（导师可对其主动邀约）；补录阶段新投递的学生由导师按正常流程筛选录取。
       </span>
     </div>
 
@@ -125,43 +152,70 @@ onBeforeUnmount(() => {
       </template>
     </section>
 
-    <!-- 2-Column Pool Publicity -->
+    <!-- 2-Column Project-Scoped Pool Publicity -->
     <div class="pool-grid">
       <section class="boss-card pool-card">
         <header class="pool-head">
-          <h2>落选 / 未匹配学生（{{ students.length }}）</h2>
-          <span class="status-chip warning">待补录</span>
+          <h2>未招满开放项目（{{ unfilledProjects.length }}）</h2>
+          <span class="status-chip teal">点击查看补录池</span>
         </header>
 
-        <div v-if="students.length === 0" class="empty-pool">暂无落选学生</div>
+        <div v-if="unfilledProjects.length === 0" class="empty-pool">暂无未招满项目</div>
         <div v-else class="pool-list">
-          <div v-for="s in students" :key="s.id" class="pool-item">
+          <button
+            v-for="p in unfilledProjects"
+            :key="p.id"
+            type="button"
+            class="pool-item clickable"
+            :class="{ selected: selectedProject?.id === p.id }"
+            @click="selectedProjectId = p.id"
+          >
             <div class="item-top">
-              <strong>{{ s.name }}</strong>
-              <span class="item-muted">{{ s.number }}</span>
+              <strong>{{ p.title }}</strong>
+              <span class="remain-tag">剩余 {{ p.quota - p.committed }} 名额</span>
             </div>
-            <div class="item-sub">
-              {{ s.major || '-' }} · {{ s.grade || '-' }} · 绩点 {{ s.gpa_rank || '未填' }} · {{ s.cet_level || '未填' }}
+            <div class="item-sub item-sub-row">
+              <span>{{ p.team_name }} · 绩点 {{ p.gpa_req }} · 四六级 {{ p.cet_req }}</span>
+              <span class="status-chip" :class="poolCount(p.id) > 0 ? 'warning' : 'neutral'">
+                补录池 {{ poolCount(p.id) }} 人
+              </span>
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
       <section class="boss-card pool-card">
         <header class="pool-head">
-          <h2>未招满开放项目（{{ unfilledProjects.length }}）</h2>
-          <span class="status-chip teal">有名额</span>
+          <h2>
+            {{ selectedProject ? `「${selectedProject.title}」补录池学生` : '项目补录池学生' }}
+          </h2>
+          <span class="status-chip warning">按项目隔离</span>
         </header>
 
-        <div v-if="unfilledProjects.length === 0" class="empty-pool">暂无未招满项目</div>
+        <div v-if="!selectedProject" class="empty-pool">请先选择左侧未招满项目</div>
+        <div v-else-if="selectedPoolStudents.length === 0" class="empty-pool">
+          该项目补录池暂无学生
+        </div>
         <div v-else class="pool-list">
-          <div v-for="p in unfilledProjects" :key="p.id" class="pool-item">
+          <div
+            v-for="s in selectedPoolStudents"
+            :key="`${selectedProject.id}-${s.id}`"
+            class="pool-item"
+          >
             <div class="item-top">
-              <strong>{{ p.title }}</strong>
-              <span class="remain-tag">剩余 {{ p.quota - p.committed }} 名额</span>
+              <div class="student-name-group">
+                <strong>{{ s.name }}</strong>
+                <span class="item-muted">{{ s.number }}</span>
+                <span class="status-chip warning">
+                  {{ s.pool_source || '首轮落选' }}
+                </span>
+              </div>
+              <span class="status-chip" :class="s.invited ? 'success' : 'neutral'">
+                {{ s.invited ? '已发邀约' : '待邀约' }}
+              </span>
             </div>
             <div class="item-sub">
-              {{ p.team_name }} · 绩点 {{ p.gpa_req }} · 四六级 {{ p.cet_req }}
+              {{ s.major || '-' }} · {{ s.grade || '-' }} · 绩点 {{ s.gpa_rank || '未填' }} · {{ s.cet_level || '未填' }}
             </div>
           </div>
         </div>
@@ -330,10 +384,41 @@ onBeforeUnmount(() => {
 }
 
 .pool-item {
+  width: 100%;
+  text-align: left;
   padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--border-light);
   background-color: #fafcfc;
+}
+
+.pool-item.clickable {
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.pool-item.clickable:hover {
+  border-color: var(--brand-border);
+}
+
+.pool-item.clickable.selected {
+  border-color: var(--brand);
+  background-color: #f2fbfb;
+}
+
+.student-name-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .item-top {

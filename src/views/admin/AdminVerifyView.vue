@@ -184,8 +184,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="statement-box">
-              <p><strong>加入原因：</strong>{{ inspectedStudent.join_reason || '未填写' }}</p>
-              <p><strong>期待收获：</strong>{{ inspectedStudent.expected_gain || '未填写' }}</p>
+              <p class="intro-line"><strong>自我介绍：</strong>{{ inspectedStudent.self_intro || '未填写' }}</p>
             </div>
 
             <div class="audit-confirm-note">

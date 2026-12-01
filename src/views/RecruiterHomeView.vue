@@ -23,6 +23,9 @@ function defaultForm() {
     gpa_req: '不限',
     cet_req: '不限',
     deadline: '',
+    contact_email: '',
+    provides_workstation: false,
+    project_contact: '',
     description: '',
     has_interview: false,
     backingTeacherNumber: '',
@@ -220,6 +223,30 @@ function cancelForm() {
               />
             </div>
 
+            <div class="form-field">
+              <label class="field-label" for="proj-contact-email">
+                联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="proj-contact-email"
+                v-model="form.contact_email"
+                type="email"
+                class="field-input"
+                placeholder="如：zhangming@cs.edu.cn"
+              />
+            </div>
+
+            <div class="form-field">
+              <label class="field-label" for="proj-contact">项目联系方式（可选）</label>
+              <input
+                id="proj-contact"
+                v-model="form.project_contact"
+                type="text"
+                class="field-input"
+                placeholder="如：qq群号"
+              />
+            </div>
+
             <div class="form-field full-span">
               <label class="field-label" for="proj-desc">项目介绍</label>
               <textarea
@@ -232,11 +259,19 @@ function cancelForm() {
             </div>
 
             <div class="form-field full-span">
-              <label class="boss-checkbox">
-                <input v-model="form.has_interview" type="checkbox" />
-                <span class="checkbox-box" aria-hidden="true"></span>
-                <span>该项目有面试环节</span>
-              </label>
+              <div class="checkbox-row">
+                <label class="boss-checkbox">
+                  <input v-model="form.has_interview" type="checkbox" />
+                  <span class="checkbox-box" aria-hidden="true"></span>
+                  <span>该项目有面试环节</span>
+                </label>
+
+                <label class="boss-checkbox">
+                  <input v-model="form.provides_workstation" type="checkbox" />
+                  <span class="checkbox-box" aria-hidden="true"></span>
+                  <span>该项目提供工位</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -292,6 +327,7 @@ function cancelForm() {
           <span>已录取名额：<strong>{{ p.committed }}/{{ p.quota }}</strong></span>
           <span>绩点要求：<strong>{{ p.gpa_req || '不限' }}</strong></span>
           <span>四六级：<strong>{{ p.cet_req || '不限' }}</strong></span>
+          <span>工位：<strong>{{ p.provides_workstation ? '提供' : '不提供' }}</strong></span>
           <span>截止：<strong>{{ p.deadline ? formatDateDeadline(p.deadline) : '-' }}</strong></span>
         </div>
 
@@ -441,6 +477,13 @@ function cancelForm() {
 
 .field-textarea::placeholder {
   color: #a6b0bc;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
 }
 
 .boss-checkbox {

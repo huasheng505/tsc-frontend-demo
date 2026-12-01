@@ -228,6 +228,9 @@ const INITIAL_PROJECTS = [
     description:
       '岗位职责与研究内容：\n1. 基于 AST 与控制流图提取开源 Java / Python 仓库中的缺陷模式，结合大语言模型构建自动化代码审查原型；\n2. 参与学院软件工程实验室周报讨论，协助完成基准数据集清洗与实验消融评估；\n3. 表现优异者可推荐参与 CCF B/A 类会议论文撰写及大创重点项目。\n\n技能要求：\n熟练使用 Python 或 Java，具备基本的 Linux 命令行与 Git 协作经验，有编译原理或静态分析兴趣优先。',
     has_interview: 1,
+    contact_email: 'zhangming@cs.edu.cn',
+    provides_workstation: 1,
+    project_contact: 'QQ群：842910356',
     status: 'open',
     recruiter_id: 201,
     backing_teacher_id: null,
@@ -260,6 +263,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '陈思',
     team_name: '图灵视界竞赛团队',
     backing_teacher_name: '张明',
+    contact_email: 'chensi@cs.edu.cn',
+    provides_workstation: 1,
+    project_contact: 'QQ群：739204118',
     application_count: 8,
     expired: false,
     committed: 1,
@@ -289,6 +295,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '李华',
     team_name: '新工科工程实践中心',
     backing_teacher_name: null,
+    contact_email: 'lihua@cs.edu.cn',
+    provides_workstation: 0,
+    project_contact: 'QQ群：618392045',
     application_count: 5,
     expired: false,
     committed: 2,
@@ -314,6 +323,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '王强',
     team_name: '嵌入式与边缘智能课题组',
     backing_teacher_name: null,
+    contact_email: 'wangqiang@cs.edu.cn',
+    provides_workstation: 1,
+    project_contact: '',
     application_count: 4,
     expired: false,
     committed: 1,
@@ -344,6 +356,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '周敏',
     team_name: '学院算法竞赛基地',
     backing_teacher_name: null,
+    contact_email: 'zhoumin@cs.edu.cn',
+    provides_workstation: 0,
+    project_contact: 'QQ群：520481932',
     application_count: 9,
     expired: false,
     committed: 2,
@@ -369,6 +384,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '陈思',
     team_name: '微光创新创业工作室',
     backing_teacher_name: '张明',
+    contact_email: 'chensi@cs.edu.cn',
+    provides_workstation: 0,
+    project_contact: '',
     application_count: 3,
     expired: false,
     committed: 0,
@@ -394,6 +412,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '张明',
     team_name: '大规模系统实验室',
     backing_teacher_name: null,
+    contact_email: 'zhangming@cs.edu.cn',
+    provides_workstation: 1,
+    project_contact: 'QQ群：903152847',
     application_count: 7,
     expired: false,
     committed: 1,
@@ -423,6 +444,9 @@ const INITIAL_PROJECTS = [
     recruiter_name: '赵凯',
     team_name: '网安攻防实验室',
     backing_teacher_name: null,
+    contact_email: 'zhaokai@cs.edu.cn',
+    provides_workstation: 0,
+    project_contact: '',
     application_count: 11,
     expired: true,
     committed: 3,
@@ -438,8 +462,7 @@ const INITIAL_STUDENT_PROFILE = {
   gpa_rank: '前30%',
   cet_level: '已过六级',
   email: 'linxiao@cs.edu.cn',
-  join_reason: '',
-  expected_gain: '',
+  self_intro: '',
 }
 
 const INITIAL_MY_APPLICATIONS = [
@@ -584,8 +607,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-23 10:15:00',
       skills: ['Java', 'AST', 'Spring Boot'],
       interests: ['静态分析', '编译原理'],
-      join_reason: '在编译原理课程中做过微型语法分析器，希望深入静态缺陷检测研究。',
-      expected_gain: '积累科研论文实验经验，提升大型代码仓库工程分析能力。',
+      self_intro:
+        '在编译原理课程中独立完成微型语法分析器，熟悉 AST 遍历与控制流分析；希望加入实验室深入静态缺陷检测研究并积累 CCF 论文实验经验。',
     },
     {
       application_id: 802,
@@ -602,8 +625,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-24 14:20:00',
       skills: ['Python', 'LLM', 'Git'],
       interests: ['大模型应用', '软件工程'],
-      join_reason: '平时常用大模型辅助代码评审，对 Agent 结合静态分析很感兴趣。',
-      expected_gain: '掌握提示词工程与自动化评测数据集构建规范。',
+      self_intro:
+        '校级大创项目核心成员，平时常用大模型辅助代码评审，熟悉提示词工程与自动化评测脚本开发；期望掌握 Agent 结合静态分析的工程落地规范。',
     },
     {
       application_id: 804,
@@ -621,8 +644,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-21 09:40:00',
       skills: ['Python', 'Linux', 'Docker'],
       interests: ['程序分析', '自动化测试'],
-      join_reason: '熟悉开源仓库静态规则扫描与 CI 流程集成。',
-      expected_gain: '参与真实软件工程项目论文撰写与原型开发。',
+      self_intro:
+        '参与开源社区静态规则扫描插件维护，熟悉 GitHub Actions 与 CI 流程集成；希望继续深耕真实软件工程项目的原型开发与论文撰写。',
     },
   ],
   2: [
@@ -641,8 +664,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-22 15:20:00',
       skills: ['Python', 'PyTorch', 'Vue3'],
       interests: ['深度学习', '计算机视觉'],
-      join_reason: '已完成计算机视觉选修课大作业，熟悉 UNet 等分割网络训练流程。',
-      expected_gain: '希望随队参加竞赛打磨模型调优和工程部署经验。',
+      self_intro:
+        '曾获蓝桥杯省赛奖项，已完成计算机视觉选修课大作业并熟悉 UNet 分割网络训练流程；希望随队参加全国竞赛，打磨模型调优与工程部署能力。',
     },
     {
       application_id: 803,
@@ -660,8 +683,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-20 11:10:00',
       skills: ['PyTorch', 'OpenCV', 'Linux'],
       interests: ['医学影像', '目标检测'],
-      join_reason: '有公开数据集比赛参赛经验，熟悉数据清洗与模型推理加速。',
-      expected_gain: '冲刺国家级竞赛奖项，提升多模态三维数据处理能力。',
+      self_intro:
+        '获全国大学生数学建模竞赛省一等奖，有公开医学影像数据集参赛经验，熟悉数据清洗与模型推理加速；目标是随队冲刺国家级竞赛奖项。',
     },
   ],
   6: [
@@ -680,8 +703,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-25 16:00:00',
       skills: ['Vue', 'TypeScript', '微信小程序'],
       interests: ['无障碍设计', '前端工程'],
-      join_reason: '关注无障碍交互规范，有跨端小程序开发实践经历。',
-      expected_gain: '与团队打磨真实落地产品，备战挑战杯赛事。',
+      self_intro:
+        '主导过校园无障碍导览小程序开发（校级立项优秀结题），熟悉跨端交互设计；希望与团队打磨实际落地产品，全力备战挑战杯赛事。',
     },
   ],
   7: [
@@ -701,8 +724,8 @@ const INITIAL_PROJECT_APPLICANTS = {
       applied_at: '2026-11-24 10:15:00',
       skills: ['Python', 'PyTorch', 'Vue3'],
       interests: ['深度学习', '计算机视觉'],
-      join_reason: '具备扎实数据结构与系统编程基础，希望能参与大规模存储层改造。',
-      expected_gain: '提升高并发存储引擎设计与性能调优能力。',
+      self_intro:
+        '具备扎实的数据结构与系统编程基础，曾实现小型键值存储引擎课程项目；希望参与大规模图存储层重构，提升高并发性能调优能力。',
     },
   ],
 }
@@ -943,8 +966,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'linxiao@cs.edu.cn',
     skills: ['Python', 'PyTorch', 'Vue3'],
     interests: ['深度学习', '计算机视觉'],
-    join_reason: '已完成计算机视觉选修课大作业，熟悉 UNet 等分割网络训练流程。',
-    expected_gain: '希望随队参加竞赛打磨模型调优和工程部署经验。',
+    self_intro:
+      '曾获蓝桥杯省赛奖项，已完成计算机视觉选修课大作业并熟悉 UNet 分割网络训练流程；希望随队参加全国竞赛，打磨模型调优与工程部署能力。',
     verified_count: 1,
   },
   {
@@ -958,8 +981,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'zhoumy@cs.edu.cn',
     skills: ['Java', 'AST', 'Spring Boot'],
     interests: ['静态分析', '编译原理'],
-    join_reason: '在编译原理课程中做过微型语法分析器，希望深入静态缺陷检测研究。',
-    expected_gain: '积累科研论文实验经验，提升大型代码仓库工程分析能力。',
+    self_intro:
+      '在编译原理课程中独立完成微型语法分析器，熟悉 AST 遍历与控制流分析；希望加入实验室深入静态缺陷检测研究并积累 CCF 论文实验经验。',
     verified_count: 0,
   },
   {
@@ -973,8 +996,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'zhaosq@cs.edu.cn',
     skills: ['Python', 'LLM', 'Git'],
     interests: ['大模型应用', '软件工程'],
-    join_reason: '平时常用大模型辅助代码评审，对 Agent 结合静态分析很感兴趣。',
-    expected_gain: '掌握提示词工程与自动化评测数据集构建规范。',
+    self_intro:
+      '校级大创项目核心成员，平时常用大模型辅助代码评审，熟悉提示词工程与自动化评测脚本开发；期望掌握 Agent 结合静态分析的工程落地规范。',
     verified_count: 0,
   },
   {
@@ -988,8 +1011,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'liuyh@cs.edu.cn',
     skills: ['PyTorch', 'OpenCV', 'Linux'],
     interests: ['医学影像', '目标检测'],
-    join_reason: '有公开数据集比赛参赛经验，熟悉数据清洗与模型推理加速。',
-    expected_gain: '冲刺国家级竞赛奖项，提升多模态三维数据处理能力。',
+    self_intro:
+      '获全国大学生数学建模竞赛省一等奖，有公开医学影像数据集参赛经验，熟悉数据清洗与模型推理加速；目标是随队冲刺国家级竞赛奖项。',
     verified_count: 2,
   },
   {
@@ -1003,8 +1026,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'wuyc@cs.edu.cn',
     skills: ['Python', 'Linux', 'Docker'],
     interests: ['程序分析', '自动化测试'],
-    join_reason: '熟悉开源仓库静态规则扫描与 CI 流程集成。',
-    expected_gain: '参与真实软件工程项目论文撰写与原型开发。',
+    self_intro:
+      '参与开源社区静态规则扫描插件维护，熟悉 GitHub Actions 与 CI 流程集成；希望继续深耕真实软件工程项目的原型开发与论文撰写。',
     verified_count: 0,
   },
   {
@@ -1018,8 +1041,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'sunjm@cs.edu.cn',
     skills: ['Vue', 'TypeScript', '微信小程序'],
     interests: ['无障碍设计', '前端工程'],
-    join_reason: '关注无障碍交互规范，有跨端小程序开发实践经历。',
-    expected_gain: '与团队打磨真实落地产品，备战挑战杯赛事。',
+    self_intro:
+      '主导过校园无障碍导览小程序开发（校级立项优秀结题），熟悉跨端交互设计；希望与团队打磨实际落地产品，全力备战挑战杯赛事。',
     verified_count: 1,
   },
   {
@@ -1033,8 +1056,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'chenzh@cs.edu.cn',
     skills: ['Python', 'Java', 'MySQL'],
     interests: ['分布式系统', '数据工程'],
-    join_reason: '希望参与校内科研团队积累系统研发实践经验。',
-    expected_gain: '提升高并发后端与数据库存储理解。',
+    self_intro:
+      '曾获校级程序设计竞赛二等奖，熟悉 Spring Boot 与关系型数据库索引优化；期望加入科研团队积累高并发后端及分布式存储研发经验。',
     verified_count: 0,
   },
   {
@@ -1048,8 +1071,8 @@ const INITIAL_ADMIN_STUDENTS = [
     email: 'xuzx@cs.edu.cn',
     skills: ['C++', 'PyTorch', 'CUDA'],
     interests: ['模型压缩', '嵌入式AI'],
-    join_reason: '关注端侧大模型推理加速与量化算子优化。',
-    expected_gain: '系统学习高性能计算与模型部署实战。',
+    self_intro:
+      '对端侧大模型推理加速与算子融合有浓厚兴趣，完成过 Jetson Nano 部署实验并实现 1.8x 推理提速；目标是系统掌握高性能计算与模型压缩技术。',
     verified_count: 1,
   },
 ]
@@ -1699,8 +1722,7 @@ export function submitApplyDialog() {
           applied_at: nowStr,
           skills: [...(prof.skills || [])],
           interests: [...(prof.interests || [])],
-          join_reason: prof.join_reason || '',
-          expected_gain: prof.expected_gain || '',
+          self_intro: prof.self_intro || '',
           is_supplement_apply: isSupplement,
         })
       }
@@ -1732,8 +1754,7 @@ export function saveStudentProfile(payload) {
     gpa_rank: payload.gpa_rank || '',
     cet_level: payload.cet_level || '',
     email: (payload.email || '').trim(),
-    join_reason: (payload.join_reason || '').trim(),
-    expected_gain: (payload.expected_gain || '').trim(),
+    self_intro: (payload.self_intro || '').trim(),
   }
   showToast('简历已保存', 'success')
   return appStore.studentProfile
@@ -1845,6 +1866,8 @@ export function canManageProject(project, user = appStore.user) {
   return project.recruiter_id === user.id || project.backing_teacher_id === user.id
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export function createProject(payload) {
   const user = appStore.user
   const title = (payload.title || '').trim()
@@ -1860,6 +1883,15 @@ export function createProject(payload) {
   const quota = Number(payload.quota)
   if (!Number.isInteger(quota) || quota < 1) {
     showToast('名额必须为不少于 1 的整数', 'error')
+    return null
+  }
+  const contactEmail = (payload.contact_email || '').trim()
+  if (!contactEmail) {
+    showToast('请填写导师联系方式（邮箱）', 'error')
+    return null
+  }
+  if (!EMAIL_PATTERN.test(contactEmail)) {
+    showToast('请填写有效的邮箱地址', 'error')
     return null
   }
   const isLeader = user?.recruiter_kind === 'leader'
@@ -1885,6 +1917,9 @@ export function createProject(payload) {
     deadline: deadlineFormatted,
     description: (payload.description || '').trim(),
     has_interview: payload.has_interview ? 1 : 0,
+    contact_email: contactEmail,
+    provides_workstation: payload.provides_workstation ? 1 : 0,
+    project_contact: (payload.project_contact || '').trim(),
     status: 'open',
     recruiter_id: user?.id || 201,
     backing_teacher_id: isLeader ? 201 : null,
@@ -1910,6 +1945,26 @@ export function updateProjectOrRequestChange(projectId, payload) {
   const project = appStore.projects.find((p) => p.id === projectId)
   if (!project) return null
 
+  const hasEmailField = Object.prototype.hasOwnProperty.call(payload, 'contact_email')
+  const contactEmail = hasEmailField
+    ? (payload.contact_email || '').trim()
+    : (project.contact_email || '').trim()
+  if (hasEmailField && !contactEmail) {
+    showToast('请填写导师联系方式（邮箱）', 'error')
+    return null
+  }
+  if (contactEmail && !EMAIL_PATTERN.test(contactEmail)) {
+    showToast('请填写有效的邮箱地址', 'error')
+    return null
+  }
+  const hasWorkstationField = Object.prototype.hasOwnProperty.call(payload, 'provides_workstation')
+  const providesWorkstation = hasWorkstationField
+    ? (payload.provides_workstation ? 1 : 0)
+    : (project.provides_workstation ? 1 : 0)
+  const projectContact = Object.prototype.hasOwnProperty.call(payload, 'project_contact')
+    ? (payload.project_contact || '').trim()
+    : (project.project_contact || '')
+
   const createdMs = project.created_at
     ? new Date(String(project.created_at).replace(' ', 'T') + '+08:00').getTime()
     : 0
@@ -1928,6 +1983,9 @@ export function updateProjectOrRequestChange(projectId, payload) {
       deadline: deadlineFormatted,
       description: payload.description ?? project.description,
       has_interview: payload.has_interview ? 1 : 0,
+      contact_email: contactEmail,
+      provides_workstation: providesWorkstation,
+      project_contact: projectContact,
     })
     const list = appStore.projectApplicants[projectId] || []
     let returnedCount = 0
@@ -1964,6 +2022,9 @@ export function updateProjectOrRequestChange(projectId, payload) {
       cet_req: project.cet_req,
       deadline: project.deadline,
       has_interview: project.has_interview,
+      contact_email: project.contact_email || '',
+      provides_workstation: project.provides_workstation ? 1 : 0,
+      project_contact: project.project_contact || '',
     },
     payload: {
       title: (payload.title || '').trim() || project.title,
@@ -1976,6 +2037,9 @@ export function updateProjectOrRequestChange(projectId, payload) {
       deadline: deadlineFormatted,
       description: payload.description ?? project.description,
       has_interview: Boolean(payload.has_interview),
+      contact_email: contactEmail,
+      provides_workstation: Boolean(providesWorkstation),
+      project_contact: projectContact,
     },
   })
   showToast('发布已超 30 分钟，已自动转为提交变更申请，待管理员审批', 'info')
@@ -2218,6 +2282,13 @@ export function approveChangeRequest(requestId, comment = '审批通过') {
       if (cr.payload.description !== undefined) project.description = cr.payload.description
       if (cr.payload.has_interview !== undefined) {
         project.has_interview = cr.payload.has_interview ? 1 : 0
+      }
+      if (cr.payload.contact_email !== undefined) project.contact_email = cr.payload.contact_email
+      if (cr.payload.provides_workstation !== undefined) {
+        project.provides_workstation = cr.payload.provides_workstation ? 1 : 0
+      }
+      if (cr.payload.project_contact !== undefined) {
+        project.project_contact = cr.payload.project_contact
       }
     }
   }

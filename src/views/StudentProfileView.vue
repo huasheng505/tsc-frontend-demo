@@ -14,8 +14,7 @@ function createInitialForm() {
     gpa_rank: p.gpa_rank || '',
     cet_level: p.cet_level || '',
     email: p.email || '',
-    join_reason: p.join_reason || '',
-    expected_gain: p.expected_gain || '',
+    self_intro: p.self_intro || '',
   }
 }
 
@@ -67,8 +66,7 @@ function handleSave() {
       gpa_rank: form.gpa_rank,
       cet_level: form.cet_level,
       email: form.email,
-      join_reason: form.join_reason,
-      expected_gain: form.expected_gain,
+      self_intro: form.self_intro,
     })
     busy.value = false
   }, 160)
@@ -174,7 +172,7 @@ function handleReset() {
             />
           </div>
 
-          <!-- Row 4: Email & Join Reason -->
+          <!-- Row 4: Email & Self Intro -->
           <div class="form-field">
             <label class="field-label" for="resume-email">邮箱（通知兜底，可选）</label>
             <input
@@ -186,26 +184,14 @@ function handleReset() {
             />
           </div>
 
-          <div class="form-field">
-            <label class="field-label" for="resume-join-reason">加入原因</label>
+          <div class="form-field full-span">
+            <label class="field-label" for="resume-self-intro">自我介绍（竞赛经历、个人成就与目标）</label>
             <textarea
-              id="resume-join-reason"
-              v-model="form.join_reason"
-              rows="3"
+              id="resume-self-intro"
+              v-model="form.self_intro"
+              rows="5"
               class="field-textarea"
-              placeholder="例如：对深度学习与计算机视觉有浓厚兴趣，已完成 PyTorch 与算法课程实验，希望加入课题组参与真实科研项目。"
-            ></textarea>
-          </div>
-
-          <!-- Row 5: Expected Gain -->
-          <div class="form-field">
-            <label class="field-label" for="resume-expected-gain">期待收获</label>
-            <textarea
-              id="resume-expected-gain"
-              v-model="form.expected_gain"
-              rows="3"
-              class="field-textarea"
-              placeholder="例如：希望系统掌握论文复现与工程落地能力，积累科研/竞赛项目经验，提升团队协作与代码规范水平。"
+              placeholder="例如：曾获蓝桥杯省一等奖、参与校级大创项目并负责 PyTorch 模型训练与后端接口开发；具备扎实的 Python 与工程协作基础，希望加入课题组参与真实科研或竞赛项目，积累论文复现与系统落地经验。"
             ></textarea>
           </div>
         </div>
@@ -273,6 +259,10 @@ function handleReset() {
   flex-direction: column;
 }
 
+.form-field.full-span {
+  grid-column: 1 / -1;
+}
+
 .field-label {
   font-size: 13px;
   font-weight: 500;
@@ -292,7 +282,7 @@ function handleReset() {
 
 .field-textarea {
   width: 100%;
-  min-height: 88px;
+  min-height: 120px;
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid #e3e7ed;

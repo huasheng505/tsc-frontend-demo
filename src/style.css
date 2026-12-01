@@ -282,3 +282,7 @@ a {
   margin-left: 3px;
   font-weight: 600;
 }
+
+.intro-line {
+  white-space: pre-line;
+}

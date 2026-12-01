@@ -49,6 +49,9 @@ const editForm = reactive({
   gpa_req: '不限',
   cet_req: '不限',
   deadline: '',
+  contact_email: '',
+  provides_workstation: false,
+  project_contact: '',
   description: '',
   has_interview: false,
 })
@@ -192,6 +195,9 @@ function openEditModal() {
     deadline: project.value.deadline
       ? String(project.value.deadline).slice(0, 10)
       : '',
+    contact_email: project.value.contact_email || '',
+    provides_workstation: Boolean(project.value.provides_workstation),
+    project_contact: project.value.project_contact || '',
     description: project.value.description || '',
     has_interview: Boolean(project.value.has_interview),
   })
@@ -208,9 +214,19 @@ function submitEdit() {
     showToast('名额必须为不少于 1 的整数', 'error')
     return
   }
+  const contactEmail = String(editForm.contact_email || '').trim()
+  if (!contactEmail) {
+    showToast('请填写导师联系方式（邮箱）', 'error')
+    return
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+    showToast('请填写有效的邮箱地址', 'error')
+    return
+  }
   const result = updateProjectOrRequestChange(projectId.value, {
     ...editForm,
     quota,
+    contact_email: contactEmail,
     grade_req: editForm.grades.length ? editForm.grades.join(', ') : '不限',
     directions: editForm.directions,
   })
@@ -274,7 +290,14 @@ onBeforeUnmount(() => {
             <span>名额：<strong>{{ project.committed }}/{{ project.quota }}</strong></span>
             <span>绩点要求：<strong>{{ project.gpa_req }}</strong></span>
             <span>四六级：<strong>{{ project.cet_req }}</strong></span>
+            <span>工位：<strong>{{ project.provides_workstation ? '提供' : '不提供' }}</strong></span>
             <span>截止：<strong>{{ formatDateDeadline(project.deadline) }}</strong></span>
+            <span v-if="project.contact_email">
+              联系邮箱：<strong>{{ project.contact_email }}</strong>
+            </span>
+            <span v-if="project.project_contact">
+              项目联系方式：<strong>{{ project.project_contact }}</strong>
+            </span>
             <span v-if="project.backing_teacher_name">
               背书教师：<strong>{{ project.backing_teacher_name }}</strong>
             </span>
@@ -402,8 +425,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="cand-statements">
-          <p><strong>加入原因：</strong>{{ a.join_reason || '未填写' }}</p>
-          <p><strong>期待收获：</strong>{{ a.expected_gain || '未填写' }}</p>
+          <p class="intro-line"><strong>自我介绍：</strong>{{ a.self_intro || '未填写' }}</p>
         </div>
 
         <footer v-if="canManage" class="cand-actions">
@@ -503,16 +525,44 @@ onBeforeUnmount(() => {
               <label class="field-label">四六级要求</label>
               <BossSelect v-model="editForm.cet_req" :options="cetOptions" />
             </div>
+            <div class="form-field">
+              <label class="field-label">
+                联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
+              </label>
+              <input
+                v-model="editForm.contact_email"
+                type="email"
+                class="field-input"
+                placeholder="如：zhangming@cs.edu.cn"
+              />
+            </div>
+            <div class="form-field">
+              <label class="field-label">项目联系方式（可选）</label>
+              <input
+                v-model="editForm.project_contact"
+                type="text"
+                class="field-input"
+                placeholder="如：qq群号"
+              />
+            </div>
             <div class="form-field full-span">
               <label class="field-label">项目介绍</label>
               <textarea v-model="editForm.description" rows="3" class="field-textarea"></textarea>
             </div>
             <div class="form-field full-span">
-              <label class="boss-checkbox">
-                <input v-model="editForm.has_interview" type="checkbox" />
-                <span class="checkbox-box" aria-hidden="true"></span>
-                <span>该项目有面试环节</span>
-              </label>
+              <div class="checkbox-row">
+                <label class="boss-checkbox">
+                  <input v-model="editForm.has_interview" type="checkbox" />
+                  <span class="checkbox-box" aria-hidden="true"></span>
+                  <span>该项目有面试环节</span>
+                </label>
+
+                <label class="boss-checkbox">
+                  <input v-model="editForm.provides_workstation" type="checkbox" />
+                  <span class="checkbox-box" aria-hidden="true"></span>
+                  <span>该项目提供工位</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -1064,6 +1114,17 @@ onBeforeUnmount(() => {
 .field-textarea:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(0, 190, 189, 0.12);
+}
+
+.intro-line {
+  white-space: pre-line;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
 }
 
 .boss-checkbox {

@@ -91,8 +91,7 @@ function statusLabel(status) {
         </div>
 
         <div class="cand-statements">
-          <p><strong>加入原因：</strong>{{ cand.join_reason || '未填写' }}</p>
-          <p><strong>期待收获：</strong>{{ cand.expected_gain || '未填写' }}</p>
+          <p class="intro-line"><strong>自我介绍：</strong>{{ cand.self_intro || '未填写' }}</p>
         </div>
       </article>
     </div>

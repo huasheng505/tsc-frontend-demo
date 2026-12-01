@@ -38,6 +38,9 @@ const FIELD_LABELS = {
   deadline: '截止时间',
   description: '项目介绍',
   has_interview: '面试环节',
+  contact_email: '联系方式（邮箱）',
+  provides_workstation: '是否提供工位',
+  project_contact: '项目联系方式',
 }
 
 function diffLines(cr) {
@@ -58,6 +61,9 @@ function diffLines(cr) {
     if (key === 'has_interview') {
       before = before ? '需要面试' : '无需面试'
       after = after ? '需要面试' : '无需面试'
+    } else if (key === 'provides_workstation') {
+      before = before ? '提供工位' : '不提供工位'
+      after = after ? '提供工位' : '不提供工位'
     } else if (key === 'deadline') {
       before = before ? formatDateDeadline(before) : '-'
       after = after ? formatDateDeadline(after) : '-'

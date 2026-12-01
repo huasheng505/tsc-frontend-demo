@@ -188,6 +188,21 @@ function handleApply() {
             <span class="spec-value">{{ project.has_interview ? '需要面试' : '无需面试' }}</span>
           </div>
 
+          <div class="spec-item">
+            <span class="spec-label">是否提供工位</span>
+            <span class="spec-value">{{ project.provides_workstation ? '提供' : '不提供' }}</span>
+          </div>
+
+          <div class="spec-item">
+            <span class="spec-label">导师联系邮箱</span>
+            <span class="spec-value">{{ project.contact_email || '未填写' }}</span>
+          </div>
+
+          <div v-if="project.project_contact" class="spec-item">
+            <span class="spec-label">项目联系方式</span>
+            <span class="spec-value">{{ project.project_contact }}</span>
+          </div>
+
           <div v-if="project.applied" class="spec-item">
             <span class="spec-label">当前投递状态</span>
             <span class="spec-value">

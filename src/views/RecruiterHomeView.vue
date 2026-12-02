@@ -1,17 +1,18 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   appStore,
   createProject,
-  formatDateDeadline,
   getGradeOptions,
-  roomState,
+  showToast,
 } from '../stores/appStore'
 import BossSelect from '../components/BossSelect.vue'
 import BossMultiSelect from '../components/BossMultiSelect.vue'
 import BossDatePicker from '../components/BossDatePicker.vue'
 import BossTagSelect from '../components/BossTagSelect.vue'
-import NavIcon from '../components/NavIcon.vue'
+
+const router = useRouter()
 
 function defaultForm() {
   return {
@@ -28,31 +29,15 @@ function defaultForm() {
     project_contact: '',
     description: '',
     has_interview: false,
-    backingTeacherNumber: '',
+    firstOwnerNumber: '',
   }
 }
 
-const showForm = ref(false)
 const creating = ref(false)
 const form = reactive(defaultForm())
 
 const user = computed(() => appStore.user)
-const isLeader = computed(() => user.value?.recruiter_kind === 'leader')
-
-const myProjects = computed(() => {
-  const uid = user.value?.id
-  return appStore.projects.filter(
-    (p) => p.recruiter_id === uid || p.backing_teacher_id === uid,
-  )
-})
-
-const totalApplications = computed(() =>
-  myProjects.value.reduce((sum, p) => sum + (Number(p.application_count) || 0), 0),
-)
-
-const totalCommitted = computed(() =>
-  myProjects.value.reduce((sum, p) => sum + (Number(p.committed) || 0), 0),
-)
+const isTeacher = computed(() => user.value?.role === 'teacher')
 
 const typeOptions = computed(() =>
   appStore.constants.PROJECT_TYPES.map((t) => ({ value: t, label: t })),
@@ -82,317 +67,213 @@ function handleCreate() {
     creating.value = false
     if (created) {
       Object.assign(form, defaultForm())
-      showForm.value = false
+      router.push('/managed')
     }
-  }, 160)
+  }, 150)
 }
 
-function cancelForm() {
+function handleReset() {
   Object.assign(form, defaultForm())
-  showForm.value = false
+  showToast('已重置表单内容')
 }
 </script>
 
 <template>
-  <section class="recruiter-home">
-    <!-- Top Header Card matching reference -->
-    <div class="boss-card header-action-card">
-      <div class="header-copy">
-        <h1>我发布的项目</h1>
-        <div class="summary-pills">
-          <span class="summary-pill">共 {{ myProjects.length }} 个项目</span>
-          <span class="summary-pill">累计投递 {{ totalApplications }} 人</span>
-          <span class="summary-pill">已占名额 {{ totalCommitted }}</span>
+  <section class="publish-page">
+    <section class="boss-card publish-card">
+      <header class="publish-card-head">
+        <div>
+          <h1>发布招募项目</h1>
+          <p>
+            带 <span class="req-star" aria-hidden="true">*</span> 为必填项。发布后将自动进入您的「负责的项目」，可随时管理候选人与补录。
+          </p>
         </div>
+        <span class="status-chip" :class="isTeacher ? 'success' : 'teal'">
+          {{ isTeacher ? '教师发布 · 第一责任人（官方项目）' : '学生发布 · 第二责任人' }}
+        </span>
+      </header>
+
+      <div v-if="!isTeacher" class="owner-hint-banner">
+        <strong>责任人制度说明：</strong>
+        <span>
+          老师担任<strong>第一责任人</strong>的项目被学校认定为「官方项目」；学生可先发布为非官方项目，并在招募截止前于「负责的项目」随时补绑指导老师工号升级为官方项目。第一责任人与第二责任人拥有同等的最高管理权限。
+        </span>
       </div>
 
-      <button
-        type="button"
-        class="btn-primary publish-toggle-btn"
-        :aria-expanded="showForm"
-        @click="showForm = !showForm"
-      >
-        <NavIcon :name="showForm ? 'close' : 'plus'" :size="16" />
-        <span>{{ showForm ? '收起表单' : '发布项目' }}</span>
-      </button>
-    </div>
-
-    <!-- Expandable Publish New Project Card -->
-    <Transition name="form-slide">
-      <section v-if="showForm" class="boss-card publish-card">
-        <header class="publish-card-head">
-          <div>
-            <h2>发布新项目</h2>
-            <p>带 <span class="req-star" aria-hidden="true">*</span> 为必填项，发布后 30 分钟内可直接修改要求。</p>
-          </div>
-          <span class="status-chip teal">
-            {{ isLeader ? '团队负责人发布（需教师背书）' : '教师直接发布' }}
-          </span>
-        </header>
-
-        <form class="publish-form" @submit.prevent="handleCreate">
-          <div class="form-grid">
-            <div class="form-field">
-              <label class="field-label" for="proj-title">
-                项目名称<span class="req-star" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="proj-title"
-                v-model="form.title"
-                type="text"
-                class="field-input"
-                placeholder="如：图像语义分割算法研究"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">
-                项目类型<span class="req-star" aria-hidden="true">*</span>
-              </label>
-              <BossSelect
-                v-model="form.type"
-                placeholder="请选择项目类型"
-                :options="typeOptions"
-              />
-            </div>
-
-            <div v-if="isLeader" class="form-field">
-              <label class="field-label" for="proj-backing">
-                背书教师工号<span class="req-star" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="proj-backing"
-                v-model="form.backingTeacherNumber"
-                type="text"
-                class="field-input"
-                placeholder="如：T9001"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">方向标签</label>
-              <BossTagSelect
-                v-model="form.directions"
-                :presets="directionPresets"
-                placeholder="选择或输入方向标签，按回车添加"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">年级要求（可多选）</label>
-              <BossMultiSelect
-                v-model="form.grades"
-                :options="gradeOptions"
-                unrestricted-label="不限"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label" for="proj-quota">
-                名额<span class="req-star" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="proj-quota"
-                v-model.number="form.quota"
-                type="number"
-                min="1"
-                class="field-input"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">报名截止时间（默认当日 24:00 截止）</label>
-              <BossDatePicker v-model="form.deadline" />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">绩点要求档位</label>
-              <BossSelect
-                v-model="form.gpa_req"
-                placeholder="请选择"
-                :options="gpaOptions"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label">四六级要求档位</label>
-              <BossSelect
-                v-model="form.cet_req"
-                placeholder="请选择"
-                :options="cetOptions"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label" for="proj-contact-email">
-                联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="proj-contact-email"
-                v-model="form.contact_email"
-                type="email"
-                class="field-input"
-                placeholder="如：zhangming@cs.edu.cn"
-              />
-            </div>
-
-            <div class="form-field">
-              <label class="field-label" for="proj-contact">项目联系方式（可选）</label>
-              <input
-                id="proj-contact"
-                v-model="form.project_contact"
-                type="text"
-                class="field-input"
-                placeholder="如：qq群号"
-              />
-            </div>
-
-            <div class="form-field full-span">
-              <label class="field-label" for="proj-desc">项目介绍</label>
-              <textarea
-                id="proj-desc"
-                v-model="form.description"
-                rows="4"
-                class="field-textarea"
-                placeholder="项目要做什么、技术栈要求、学生能收获什么"
-              ></textarea>
-            </div>
-
-            <div class="form-field full-span">
-              <div class="checkbox-row">
-                <label class="boss-checkbox">
-                  <input v-model="form.has_interview" type="checkbox" />
-                  <span class="checkbox-box" aria-hidden="true"></span>
-                  <span>该项目有面试环节</span>
-                </label>
-
-                <label class="boss-checkbox">
-                  <input v-model="form.provides_workstation" type="checkbox" />
-                  <span class="checkbox-box" aria-hidden="true"></span>
-                  <span>该项目提供工位</span>
-                </label>
-              </div>
-            </div>
+      <form class="publish-form" @submit.prevent="handleCreate">
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="field-label" for="proj-title">
+              项目名称<span class="req-star" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="proj-title"
+              v-model="form.title"
+              type="text"
+              class="field-input"
+              placeholder="如：图像语义分割算法研究"
+            />
           </div>
 
-          <footer class="form-footer">
-            <button type="submit" class="btn-primary submit-btn" :disabled="creating">
-              {{ creating ? '发布中…' : '发布' }}
-            </button>
-            <button
-              type="button"
-              class="btn-ghost"
-              :disabled="creating"
-              @click="cancelForm"
-            >
-              取消
-            </button>
-          </footer>
-        </form>
-      </section>
-    </Transition>
+          <div class="form-field">
+            <label class="field-label">
+              项目类型<span class="req-star" aria-hidden="true">*</span>
+            </label>
+            <BossSelect
+              v-model="form.type"
+              placeholder="请选择项目类型"
+              :options="typeOptions"
+            />
+          </div>
 
-    <!-- Published Projects List -->
-    <div v-if="myProjects.length === 0" class="boss-card empty-card">
-      <div class="empty-icon">
-        <NavIcon name="layers" :size="26" />
-      </div>
-      <h2>还没有发布项目</h2>
-      <p>点击右上角“+ 发布项目”即可创建你的第一个科研或竞赛招募。</p>
-    </div>
+          <div v-if="!isTeacher" class="form-field full-span">
+            <label class="field-label" for="proj-first-owner">
+              第一责任人（指导教师工号，选填）
+            </label>
+            <input
+              id="proj-first-owner"
+              v-model="form.firstOwnerNumber"
+              type="text"
+              class="field-input"
+              placeholder="如：T9001（填写教师工号即视为官方项目；暂不填写也可先发布为非官方项目，截止前可随时补充）"
+            />
+          </div>
 
-    <div v-else class="project-list">
-      <article v-for="p in myProjects" :key="p.id" class="boss-card project-row-card">
-        <div class="row-top">
-          <router-link :to="`/recruiter/project/${p.id}`" class="row-title">
-            {{ p.title }}
-          </router-link>
-          <span class="status-chip teal">{{ p.type }}</span>
-          <span
-            class="status-chip"
-            :class="roomState(p) === '报名中' ? 'success' : 'neutral'"
+          <div class="form-field">
+            <label class="field-label">方向标签</label>
+            <BossTagSelect
+              v-model="form.directions"
+              :presets="directionPresets"
+              placeholder="选择或输入方向标签，按回车添加"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label">年级要求（可多选）</label>
+            <BossMultiSelect
+              v-model="form.grades"
+              :options="gradeOptions"
+              unrestricted-label="不限"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="proj-quota">
+              名额<span class="req-star" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="proj-quota"
+              v-model.number="form.quota"
+              type="number"
+              min="1"
+              class="field-input"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label">报名截止时间（默认当日 24:00 截止，届满自动进入 5 日补录）</label>
+            <BossDatePicker v-model="form.deadline" />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label">绩点要求档位</label>
+            <BossSelect
+              v-model="form.gpa_req"
+              placeholder="请选择"
+              :options="gpaOptions"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label">四六级要求档位</label>
+            <BossSelect
+              v-model="form.cet_req"
+              placeholder="请选择"
+              :options="cetOptions"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="proj-contact-email">
+              联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="proj-contact-email"
+              v-model="form.contact_email"
+              type="email"
+              class="field-input"
+              placeholder="如：zhangming@cs.edu.cn"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="field-label" for="proj-contact">项目联系方式（可选）</label>
+            <input
+              id="proj-contact"
+              v-model="form.project_contact"
+              type="text"
+              class="field-input"
+              placeholder="如：qq群号"
+            />
+          </div>
+
+          <div class="form-field full-span">
+            <label class="field-label" for="proj-desc">项目介绍</label>
+            <textarea
+              id="proj-desc"
+              v-model="form.description"
+              rows="4"
+              class="field-textarea"
+              placeholder="项目要做什么、技术栈要求、学生能收获什么"
+            ></textarea>
+          </div>
+
+          <div class="form-field full-span">
+            <div class="checkbox-row">
+              <label class="boss-checkbox">
+                <input v-model="form.has_interview" type="checkbox" />
+                <span class="checkbox-box" aria-hidden="true"></span>
+                <span>该项目有面试环节</span>
+              </label>
+
+              <label class="boss-checkbox">
+                <input v-model="form.provides_workstation" type="checkbox" />
+                <span class="checkbox-box" aria-hidden="true"></span>
+                <span>该项目提供工位</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <footer class="form-footer">
+          <button type="submit" class="btn-primary submit-btn" :disabled="creating">
+            {{ creating ? '发布中…' : '发布项目并进入管理' }}
+          </button>
+          <button
+            type="button"
+            class="btn-ghost"
+            :disabled="creating"
+            @click="handleReset"
           >
-            {{ roomState(p) }}
-          </span>
-          <span
-            v-if="p.backing_teacher_id === user?.id && p.recruiter_id !== user?.id"
-            class="status-chip warning"
-          >
-            我背书
-          </span>
-        </div>
-
-        <div class="row-meta">
-          <span>投递人数：<strong>{{ p.application_count ?? 0 }}</strong></span>
-          <span>已录取名额：<strong>{{ p.committed }}/{{ p.quota }}</strong></span>
-          <span>绩点要求：<strong>{{ p.gpa_req || '不限' }}</strong></span>
-          <span>四六级：<strong>{{ p.cet_req || '不限' }}</strong></span>
-          <span>工位：<strong>{{ p.provides_workstation ? '提供' : '不提供' }}</strong></span>
-          <span>截止：<strong>{{ p.deadline ? formatDateDeadline(p.deadline) : '-' }}</strong></span>
-        </div>
-
-        <div class="row-actions">
-          <router-link :to="`/recruiter/project/${p.id}`" class="btn-primary btn-sm">
-            查看投递学生
+            重置表单
+          </button>
+          <router-link to="/managed" class="btn-secondary">
+            查看负责的项目
           </router-link>
-        </div>
-      </article>
-    </div>
+        </footer>
+      </form>
+    </section>
   </section>
 </template>
 
 <style scoped>
-.recruiter-home {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.header-action-card {
-  padding: 20px 26px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.header-copy {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.header-copy h1 {
-  margin: 0;
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.summary-pills {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.summary-pill {
-  font-size: 12px;
-  color: var(--text-secondary);
-  background-color: #f4f6f8;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.publish-toggle-btn {
-  height: 38px;
-  padding: 0 20px;
+.publish-page {
+  max-width: 860px;
+  margin: 0 auto;
 }
 
 .publish-card {
-  padding: 26px 32px 28px;
+  padding: 28px 34px 30px;
   border-radius: 14px;
 }
 
@@ -400,23 +281,35 @@ function cancelForm() {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 14px;
   padding-bottom: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   border-bottom: 1px solid var(--border-light);
 }
 
-.publish-card-head h2 {
+.publish-card-head h1 {
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .publish-card-head p {
-  margin: 5px 0 0;
+  margin: 6px 0 0;
   font-size: 13px;
   color: var(--text-muted);
+}
+
+.owner-hint-banner {
+  margin-bottom: 20px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background-color: #eefafa;
+  border: 1px solid #cceeee;
+  color: #0b6e6f;
+  font-size: 12.8px;
+  line-height: 1.6;
 }
 
 .form-grid {
@@ -453,7 +346,7 @@ function cancelForm() {
 
 .field-textarea {
   width: 100%;
-  min-height: 96px;
+  min-height: 102px;
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid #e3e7ed;
@@ -536,107 +429,13 @@ function cancelForm() {
   border-top: 1px solid var(--border-light);
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .submit-btn {
-  padding: 0 28px;
+  padding: 0 26px;
   height: 40px;
-}
-
-.project-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.project-row-card {
-  padding: 20px 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.project-row-card:hover {
-  border-color: var(--brand-border);
-  box-shadow: 0 6px 20px rgba(0, 190, 189, 0.1);
-}
-
-.row-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.row-title {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
-  transition: color 0.15s ease;
-}
-
-.row-title:hover {
-  color: var(--brand-dark);
-}
-
-.row-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-}
-
-.row-meta strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.row-actions {
-  margin-top: 2px;
-}
-
-.empty-card {
-  padding: 56px 24px;
-  text-align: center;
-}
-
-.empty-icon {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 14px;
-  border-radius: 50%;
-  background-color: var(--brand-soft);
-  color: var(--brand-dark);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.empty-card h2 {
-  margin: 0;
-  font-size: 17px;
-  color: var(--text-primary);
-}
-
-.empty-card p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.form-slide-enter-active,
-.form-slide-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.form-slide-enter-from,
-.form-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
 }
 
 @media (max-width: 720px) {
@@ -650,6 +449,10 @@ function cancelForm() {
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .field-textarea {
+    font-size: 16px;
   }
 }
 </style>

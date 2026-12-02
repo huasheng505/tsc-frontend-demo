@@ -3,14 +3,19 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   actOnApplicant,
-  addProjectManager,
+  addSecondOwner,
   appStore,
+  bindFirstOwner,
+  canBindFirstOwner,
   canManageProject,
   computeApplicantScores,
   formatDateDeadline,
   getGradeOptions,
-  removeProjectManager,
-  roomState,
+  getMyOwnerRole,
+  getProjectPhaseInfo,
+  isOfficialProject,
+  isSupplementStatus,
+  removeSecondOwner,
   showToast,
   submitExtensionRequest,
   updateProjectOrRequestChange,
@@ -35,7 +40,9 @@ const route = useRoute()
 const projectId = computed(() => Number(route.params.id))
 
 const sortMode = ref('applied')
-const managerNumber = ref('')
+const stageFilter = ref('all') // 'all' | 'review' | 'supplement' | 'joined'
+const firstOwnerNumber = ref('')
+const secondOwnerNumber = ref('')
 
 const showEditModal = ref(false)
 const showExtendModal = ref(false)
@@ -63,30 +70,46 @@ const extendForm = reactive({
 
 const confirmState = reactive({
   show: false,
-  mode: '', // 'reject' | 'removeManager'
+  mode: '', // 'reject' | 'suppReject' | 'removeOwner'
   title: '',
   message: '',
   confirmText: '确认',
   payload: null,
 })
 
-const project = computed(() =>
-  appStore.projects.find((p) => p.id === projectId.value) || null,
+const project = computed(
+  () => appStore.projects.find((p) => p.id === projectId.value) || null,
 )
 
 const canManage = computed(() => canManageProject(project.value))
-const managers = computed(() => appStore.projectManagers[projectId.value] || [])
+const myOwnerRole = computed(() => getMyOwnerRole(project.value))
+const phaseInfo = computed(() =>
+  project.value
+    ? getProjectPhaseInfo(project.value)
+    : { phase: 'closed', label: '', supplementDaysLeft: 0 },
+)
+const secondOwners = computed(() => project.value?.second_owners || [])
 const rawApplicants = computed(() => appStore.projectApplicants[projectId.value] || [])
 
-const inFlightCount = computed(() =>
-  rawApplicants.value.filter((a) =>
-    ['pending', 'interview', 'admitted'].includes(a.application_status) &&
-    a.admission_status !== 'joined',
-  ).length,
+const reviewCount = computed(
+  () =>
+    rawApplicants.value.filter((a) =>
+      ['pending', 'interview', 'selected'].includes(a.application_status),
+    ).length,
+)
+
+const supplementListCount = computed(
+  () =>
+    rawApplicants.value.filter((a) => isSupplementStatus(a.application_status)).length,
+)
+
+const joinedCount = computed(
+  () =>
+    rawApplicants.value.filter((a) => a.application_status === 'joined').length,
 )
 
 const sortOptions = [
-  { value: 'applied', label: '默认（投递时间）' },
+  { value: 'applied', label: '默认（补录置顶/投递时间）' },
   { value: 'gpa', label: '绩点排名' },
   { value: 'preference', label: '志愿顺序' },
   { value: 'groups', label: '入组组数' },
@@ -105,18 +128,40 @@ const cetOptions = computed(() =>
 )
 const directionPresets = computed(() => appStore.constants.DIRECTION_PRESETS || [])
 
-const sortedApplicants = computed(() => {
-  const enriched = rawApplicants.value.map((a) => ({
+const visibleApplicants = computed(() => {
+  const filtered = rawApplicants.value.filter((a) => {
+    if (stageFilter.value === 'review') {
+      return ['pending', 'interview', 'selected'].includes(a.application_status)
+    }
+    if (stageFilter.value === 'supplement') {
+      return isSupplementStatus(a.application_status)
+    }
+    if (stageFilter.value === 'joined') {
+      return a.application_status === 'joined'
+    }
+    return true
+  })
+
+  const enriched = filtered.map((a) => ({
     ...a,
     ...computeApplicantScores(a),
   }))
 
+  const isSupplementPhase = phaseInfo.value.phase === 'supplement'
+
   return enriched.sort((a, b) => {
+    // In supplement phase, pin supplement-list students to the top so responsible owners see them first
+    if (isSupplementPhase && stageFilter.value !== 'joined') {
+      const aPin = isSupplementStatus(a.application_status) ? 0 : 1
+      const bPin = isSupplementStatus(b.application_status) ? 0 : 1
+      if (aPin !== bPin) return aPin - bPin
+    }
+
     if (sortMode.value === 'gpa') {
-      return b.gpa_score - a.gpa_score || a.preference_order - b.preference_order
+      return b.gpa_score - a.gpa_score || (a.preference_order || 99) - (b.preference_order || 99)
     }
     if (sortMode.value === 'preference') {
-      return a.preference_order - b.preference_order || b.gpa_score - a.gpa_score
+      return (a.preference_order || 99) - (b.preference_order || 99) || b.gpa_score - a.gpa_score
     }
     if (sortMode.value === 'groups') {
       return a.joined_group_count - b.joined_group_count || b.gpa_score - a.gpa_score
@@ -129,54 +174,69 @@ const sortedApplicants = computed(() => {
 })
 
 function statusLabel(a) {
-  const key = a.admission_status || a.application_status
   return (
-    appStore.constants.ADMISSION_STATUS[key] ||
-    appStore.constants.APPLICATION_STATUS[key] ||
-    key
+    appStore.constants.APPLICATION_STATUS[a.application_status] ||
+    a.application_status
   )
 }
 
 function statusTone(a) {
-  const key = a.admission_status || a.application_status
+  const key = a.application_status
   if (key === 'joined') return 'success'
-  if (key === 'pending_confirm' || key === 'admitted') return 'warning'
-  if (key === 'interview') return 'teal'
-  if (key === 'rejected' || key === 'declined') return 'danger'
+  if (key === 'selected' || key === 'supp_admit_invited') return 'warning'
+  if (key === 'interview' || key === 'supp_interview_invited' || key === 'supp_interviewing') return 'teal'
+  if (key === 'waitlist') return 'warning'
   return 'neutral'
 }
 
-function handleAddManager() {
-  if (addProjectManager(projectId.value, managerNumber.value)) {
-    managerNumber.value = ''
+function handleBindFirstOwner() {
+  if (bindFirstOwner(projectId.value, firstOwnerNumber.value)) {
+    firstOwnerNumber.value = ''
   }
 }
 
-function askRemoveManager(m) {
-  confirmState.mode = 'removeManager'
-  confirmState.title = '移除项目负责人'
-  confirmState.message = `确认移除项目负责人「${m.name}（${m.number}）」吗？`
+function handleAddSecondOwner() {
+  if (addSecondOwner(projectId.value, secondOwnerNumber.value)) {
+    secondOwnerNumber.value = ''
+  }
+}
+
+function askRemoveOwner(owner) {
+  confirmState.mode = 'removeOwner'
+  confirmState.title = '移除第二责任人'
+  confirmState.message = `确认移除第二责任人「${owner.name}（${owner.number}）」吗？`
   confirmState.confirmText = '确认移除'
-  confirmState.payload = m
+  confirmState.payload = owner
   confirmState.show = true
 }
 
 function askReject(a) {
   confirmState.mode = 'reject'
-  confirmState.title = '确认拒绝学生投递'
+  confirmState.title = a.is_supplement_apply ? '确认拒绝补录投递' : '确认拒绝学生投递'
   confirmState.message = a.is_supplement_apply
-    ? `确认拒绝「${a.name}（${a.number}）」的补录投递吗？补录阶段投递被拒绝后不会进入补录池。`
-    : `确认拒绝「${a.name}（${a.number}）」的投递吗？拒绝后该学生将进入本项目补录池。`
+    ? `确认拒绝「${a.name}（${a.number}）」的补录投递吗？补录阶段新投递被拒绝后将直接移出本项目。`
+    : `确认拒绝「${a.name}（${a.number}）」吗？首轮未通过选拔的学生将自动进入本项目补录名单（已落选待补录）。`
+  confirmState.confirmText = '确认拒绝'
+  confirmState.payload = a
+  confirmState.show = true
+}
+
+function askSuppReject(a) {
+  confirmState.mode = 'suppReject'
+  confirmState.title = '确认拒绝入组'
+  confirmState.message = `确认拒绝「${a.name}（${a.number}）」进入小组吗？拒绝后该生将离开本项目补录名单并释放志愿顺序。`
   confirmState.confirmText = '确认拒绝'
   confirmState.payload = a
   confirmState.show = true
 }
 
 function handleConfirmAction() {
-  if (confirmState.mode === 'removeManager' && confirmState.payload) {
-    removeProjectManager(projectId.value, confirmState.payload.user_id)
+  if (confirmState.mode === 'removeOwner' && confirmState.payload) {
+    removeSecondOwner(projectId.value, confirmState.payload.user_id)
   } else if (confirmState.mode === 'reject' && confirmState.payload) {
     actOnApplicant(projectId.value, confirmState.payload.student_id, 'reject')
+  } else if (confirmState.mode === 'suppReject' && confirmState.payload) {
+    actOnApplicant(projectId.value, confirmState.payload.student_id, 'supp_reject')
   }
   confirmState.show = false
   confirmState.payload = null
@@ -266,12 +326,12 @@ onBeforeUnmount(() => {
 <template>
   <section class="recruiter-detail-page">
     <div class="back-bar">
-      <router-link to="/recruiter/home" class="back-link">
-        ← 返回我发布的项目
+      <router-link to="/managed" class="back-link">
+        ← 返回负责的项目
       </router-link>
     </div>
 
-    <!-- Project Overview & Management Card -->
+    <!-- Project Overview & Ownership Card -->
     <section v-if="project" class="boss-card overview-card">
       <header class="overview-head">
         <div>
@@ -280,10 +340,17 @@ onBeforeUnmount(() => {
             <span class="status-chip teal">{{ project.type }}</span>
             <span
               class="status-chip"
-              :class="roomState(project) === '报名中' ? 'success' : 'neutral'"
+              :class="isOfficialProject(project) ? 'success' : 'neutral'"
             >
-              {{ roomState(project) }}
+              {{ isOfficialProject(project) ? '官方项目' : '非官方项目' }}
             </span>
+            <span
+              class="status-chip"
+              :class="phaseInfo.phase === 'supplement' ? 'warning' : phaseInfo.phase === 'recruiting' ? 'success' : 'neutral'"
+            >
+              {{ phaseInfo.label }}
+            </span>
+            <span v-if="myOwnerRole" class="status-chip teal">我的角色：{{ myOwnerRole }}</span>
           </div>
 
           <p class="overview-meta">
@@ -298,10 +365,6 @@ onBeforeUnmount(() => {
             <span v-if="project.project_contact">
               项目联系方式：<strong>{{ project.project_contact }}</strong>
             </span>
-            <span v-if="project.backing_teacher_name">
-              背书教师：<strong>{{ project.backing_teacher_name }}</strong>
-            </span>
-            <span>在途投递：<strong>{{ inFlightCount }} 份</strong></span>
           </p>
         </div>
 
@@ -315,37 +378,68 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <!-- Project Managers Sub-panel -->
+      <!-- Ownership Management Sub-panel -->
       <div v-if="canManage" class="managers-box">
         <div class="managers-head">
-          <strong>项目负责人</strong>
-          <span>负责人仅可查看本项目投递学生，不具备面试/录取权限</span>
+          <strong>责任人团队（第一 & 第二责任人均拥有全部最高管理权限）</strong>
+          <span>仅有教师担任第一责任人的项目会被学校认定为官方项目</span>
         </div>
 
-        <div class="managers-body">
-          <div v-if="managers.length" class="manager-pills">
-            <span v-for="m in managers" :key="m.id" class="manager-pill">
-              <span>{{ m.name }}（{{ m.number }}）</span>
-              <button
-                type="button"
-                class="remove-mgr-btn"
-                title="移除负责人"
-                @click="askRemoveManager(m)"
-              >
-                ×
-              </button>
+        <!-- First Owner Row -->
+        <div class="owner-row">
+          <span class="owner-label">第一责任人（仅教师）：</span>
+          <div v-if="project.first_owner" class="owner-value">
+            <span class="manager-pill official">
+              <strong>{{ project.first_owner.name }}（{{ project.first_owner.number }}）</strong>
+              <small>官方项目认定</small>
             </span>
           </div>
-          <span v-else class="no-manager-text">暂无指派负责人</span>
+          <div v-else class="owner-bind-wrap">
+            <span class="unofficial-note">暂未绑定（非官方项目）</span>
+            <form
+              v-if="canBindFirstOwner(project)"
+              class="add-manager-form"
+              @submit.prevent="handleBindFirstOwner"
+            >
+              <input
+                v-model="firstOwnerNumber"
+                type="text"
+                class="mgr-input"
+                placeholder="招募截止前补绑教师工号（如 T9001）"
+              />
+              <button type="submit" class="btn-primary btn-sm">绑定为官方项目</button>
+            </form>
+          </div>
+        </div>
 
-          <form class="add-manager-form" @submit.prevent="handleAddManager">
+        <!-- Second Owners Row -->
+        <div class="managers-body">
+          <div class="owner-list-line">
+            <span class="owner-label">第二责任人（可多人）：</span>
+            <div v-if="secondOwners.length" class="manager-pills">
+              <span v-for="m in secondOwners" :key="m.user_id" class="manager-pill">
+                <span>{{ m.name }}（{{ m.number }}）</span>
+                <button
+                  type="button"
+                  class="remove-mgr-btn"
+                  title="移除第二责任人"
+                  @click="askRemoveOwner(m)"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            <span v-else class="no-manager-text">暂无第二责任人</span>
+          </div>
+
+          <form class="add-manager-form" @submit.prevent="handleAddSecondOwner">
             <input
-              v-model="managerNumber"
+              v-model="secondOwnerNumber"
               type="text"
               class="mgr-input"
-              placeholder="输入学号 / 工号（如 S9002）"
+              placeholder="添加学号 / 工号（如 S9002）"
             />
-            <button type="submit" class="btn-secondary btn-sm">添加负责人</button>
+            <button type="submit" class="btn-secondary btn-sm">添加第二责任人</button>
           </form>
         </div>
       </div>
@@ -353,20 +447,57 @@ onBeforeUnmount(() => {
 
     <section v-else class="boss-card empty-card">
       <h2>未找到该项目</h2>
-      <p>该项目可能已被移除，请返回项目列表。</p>
+      <p>该项目可能已被移除，请返回「负责的项目」。</p>
     </section>
 
-    <!-- Sort & Candidate Count Bar -->
+    <!-- Supplement Phase Highlight Banner -->
+    <div v-if="project && phaseInfo.phase === 'supplement'" class="supplement-banner" role="status">
+      <NavIcon name="clock" :size="17" />
+      <span>
+        <strong>已自动进入 5 日补录阶段（剩 {{ phaseInfo.supplementDaysLeft }} 天）：</strong>
+        首轮「已落选待补录」同学已自动置顶显示，您可直接发起<strong>补录面试邀请</strong>或<strong>补录入组邀约</strong>；补录期新投递的同学按正常流程筛选。
+      </span>
+    </div>
+
+    <!-- Filter & Sort Toolbar -->
     <div v-if="project" class="sort-toolbar">
-      <div class="sort-left">
-        <h2>投递学生（{{ sortedApplicants.length }} 人）</h2>
-        <span v-if="sortMode === 'composite'" class="status-chip warning">
-          权重待定（演示 5:3:2）
-        </span>
+      <div class="segmented-control" role="group" aria-label="候选人阶段筛选">
+        <button
+          type="button"
+          class="segmented-btn"
+          :class="{ active: stageFilter === 'all' }"
+          @click="stageFilter = 'all'"
+        >
+          全部（{{ rawApplicants.length }}）
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          :class="{ active: stageFilter === 'review' }"
+          @click="stageFilter = 'review'"
+        >
+          待审核 / 面试 / 待确认（{{ reviewCount }}）
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          :class="{ active: stageFilter === 'supplement' }"
+          @click="stageFilter = 'supplement'"
+        >
+          补录名单（{{ supplementListCount }}）
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          :class="{ active: stageFilter === 'joined' }"
+          @click="stageFilter = 'joined'"
+        >
+          已入组（{{ joinedCount }}）
+        </button>
       </div>
 
       <div class="sort-right">
-        <span class="sort-label">排序方式：</span>
+        <span class="sort-label">排序：</span>
         <BossSelect
           v-model="sortMode"
           variant="pill"
@@ -377,19 +508,22 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Applicants List -->
-    <div v-if="project && sortedApplicants.length === 0" class="boss-card empty-card">
+    <div v-if="project && visibleApplicants.length === 0" class="boss-card empty-card">
       <div class="empty-icon">
         <NavIcon name="users" :size="26" />
       </div>
-      <h2>还没有学生投递该项目</h2>
-      <p>学生提交投递后，将在这里显示其详细简历画像与评分。</p>
+      <h2>当前筛选下暂无学生</h2>
+      <p>学生投递或进入补录名单后，将在这里实时展示并可进行面试、选拔或邀约操作。</p>
     </div>
 
     <div v-else-if="project" class="applicant-list">
       <article
-        v-for="a in sortedApplicants"
+        v-for="a in visibleApplicants"
         :key="a.application_id"
         class="boss-card applicant-card"
+        :class="{
+          pinned: phaseInfo.phase === 'supplement' && isSupplementStatus(a.application_status),
+        }"
       >
         <header class="cand-head">
           <div class="cand-identity">
@@ -399,10 +533,20 @@ onBeforeUnmount(() => {
                 <h3>{{ a.name }}</h3>
                 <span class="cand-number">{{ a.number }}</span>
                 <span class="status-chip" :class="statusTone(a)">{{ statusLabel(a) }}</span>
-                <span v-if="a.is_supplement_apply" class="status-chip teal">补录阶段投递</span>
+                <span
+                  v-if="phaseInfo.phase === 'supplement' && isSupplementStatus(a.application_status)"
+                  class="status-chip warning"
+                >
+                  补录名单置顶
+                </span>
+                <span v-if="a.is_supplement_apply" class="status-chip teal">
+                  补录阶段新投
+                </span>
               </div>
               <div class="cand-sub">
-                {{ a.major || '未填专业' }} · {{ a.grade || '未填年级' }} · 志愿顺序 {{ a.preference_order }} · 入组 {{ a.joined_group_count }} 组
+                {{ a.major || '未填专业' }} · {{ a.grade || '未填年级' }}
+                <template v-if="a.preference_order"> · 志愿顺序 {{ a.preference_order }}</template>
+                · 入组 {{ a.joined_group_count || 0 }} 组
               </div>
             </div>
           </div>
@@ -429,22 +573,22 @@ onBeforeUnmount(() => {
         </div>
 
         <footer v-if="canManage" class="cand-actions">
-          <template v-if="a.application_status !== 'rejected' && a.admission_status !== 'joined' && a.admission_status !== 'declined'">
+          <!-- Round 1 or Supplement-stage new application normal screening -->
+          <template v-if="a.application_status === 'pending' || a.application_status === 'interview'">
             <button
-              v-if="a.application_status !== 'interview' && a.application_status !== 'admitted'"
+              v-if="project.has_interview && a.application_status === 'pending'"
               type="button"
               class="btn-secondary btn-sm"
               @click="actOnApplicant(projectId, a.student_id, 'interview')"
             >
-              标记面试
+              设为待面试
             </button>
             <button
-              v-if="a.application_status !== 'admitted'"
               type="button"
               class="btn-primary btn-sm"
-              @click="actOnApplicant(projectId, a.student_id, 'admit')"
+              @click="actOnApplicant(projectId, a.student_id, 'select')"
             >
-              录取
+              通过选拔
             </button>
             <button
               type="button"
@@ -455,7 +599,59 @@ onBeforeUnmount(() => {
             </button>
           </template>
 
-          <span v-else-if="a.admission_status === 'joined'" class="status-chip success">
+          <span v-else-if="a.application_status === 'selected'" class="status-chip warning">
+            已通过选拔 · 等待学生确认入组
+          </span>
+
+          <!-- Waitlist (first-round rejected student) actions -->
+          <template v-else-if="a.application_status === 'waitlist'">
+            <template v-if="phaseInfo.phase === 'supplement'">
+              <button
+                type="button"
+                class="btn-secondary btn-sm"
+                @click="actOnApplicant(projectId, a.student_id, 'supp_interview')"
+              >
+                发起补录面试邀请
+              </button>
+              <button
+                type="button"
+                class="btn-primary btn-sm"
+                @click="actOnApplicant(projectId, a.student_id, 'supp_admit')"
+              >
+                直接发起入组邀请
+              </button>
+            </template>
+            <span v-else class="status-chip neutral">
+              已在补录名单 · 项目招募截止进入 5 日补录期后可发起邀约
+            </span>
+          </template>
+
+          <span v-else-if="a.application_status === 'supp_interview_invited'" class="status-chip teal">
+            已发送补录面试邀请 · 等待学生回应
+          </span>
+
+          <template v-else-if="a.application_status === 'supp_interviewing'">
+            <button
+              type="button"
+              class="btn-primary btn-sm"
+              @click="actOnApplicant(projectId, a.student_id, 'supp_admit')"
+            >
+              同意入组（发入组邀请）
+            </button>
+            <button
+              type="button"
+              class="btn-danger-outline btn-sm"
+              @click="askSuppReject(a)"
+            >
+              拒绝入组
+            </button>
+          </template>
+
+          <span v-else-if="a.application_status === 'supp_admit_invited'" class="status-chip warning">
+            已发补录入组邀约 · 等待学生确认
+          </span>
+
+          <span v-else-if="a.application_status === 'joined'" class="status-chip success">
             已入组
           </span>
         </footer>
@@ -470,7 +666,7 @@ onBeforeUnmount(() => {
             <div>
               <h2>修改项目要求</h2>
               <p>
-                当前有 {{ inFlightCount }} 份在途投递，直接修改将批量退回。发布 30 分钟内直接生效，超时自动转为提交变更申请。
+                发布 30 分钟内修改直接生效，超时自动转为提交变更申请待管理员审批。
               </p>
             </div>
             <button type="button" class="close-btn" @click="showEditModal = false">
@@ -581,7 +777,7 @@ onBeforeUnmount(() => {
           <header class="modal-head">
             <div>
               <h2>申请延期</h2>
-              <p>仅在报名截止后、且尚未进入补录时可申请延长报名截止时间。</p>
+              <p>申请延长项目招募截止时间，提交后由管理员审批。</p>
             </div>
             <button type="button" class="close-btn" @click="showExtendModal = false">
               <NavIcon name="close" :size="18" />
@@ -651,7 +847,7 @@ onBeforeUnmount(() => {
 
 .overview-card {
   padding: 22px 26px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .overview-head {
@@ -666,7 +862,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .title-line h1 {
@@ -681,7 +877,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 14px 18px;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -699,10 +895,13 @@ onBeforeUnmount(() => {
 
 .managers-box {
   margin-top: 18px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: 10px;
   background-color: #f8fafb;
   border: 1px solid #eef2f5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .managers-head {
@@ -711,7 +910,6 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 10px;
 }
 
 .managers-head strong {
@@ -724,12 +922,36 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
+.owner-row,
 .managers-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px 14px;
+}
+
+.owner-list-line,
+.owner-bind-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.owner-label {
+  font-size: 12.8px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.unofficial-note {
+  font-size: 12.5px;
+  color: #d97706;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
 .manager-pills {
@@ -748,6 +970,17 @@ onBeforeUnmount(() => {
   border: 1px solid #dce5ea;
   font-size: 12.5px;
   color: var(--text-primary);
+}
+
+.manager-pill.official {
+  border-color: #a7f3d0;
+  background-color: #ecfdf5;
+  color: #047857;
+}
+
+.manager-pill.official small {
+  font-size: 11px;
+  opacity: 0.85;
 }
 
 .remove-mgr-btn {
@@ -771,11 +1004,12 @@ onBeforeUnmount(() => {
 .add-manager-form {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .mgr-input {
-  width: 210px;
+  width: 240px;
   height: 32px;
   padding: 0 11px;
   border-radius: 8px;
@@ -789,6 +1023,20 @@ onBeforeUnmount(() => {
   border-color: var(--brand);
 }
 
+.supplement-banner {
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .sort-toolbar {
   display: flex;
   align-items: center;
@@ -796,19 +1044,6 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 14px;
-}
-
-.sort-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sort-left h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
 }
 
 .sort-right {
@@ -833,6 +1068,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.applicant-card.pinned {
+  border-color: #f59e0b;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.12);
 }
 
 .cand-head {
@@ -873,18 +1113,18 @@ onBeforeUnmount(() => {
 .cand-name-row h3 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
 .cand-number {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
 .cand-sub {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 12.8px;
   color: var(--text-secondary);
 }
 
@@ -896,12 +1136,12 @@ onBeforeUnmount(() => {
 }
 
 .score-pill {
-  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
   border-radius: 6px;
   background-color: #f3f4f6;
   color: #374151;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .score-pill.composite {
@@ -919,29 +1159,27 @@ onBeforeUnmount(() => {
   font-size: 12px;
   padding: 3px 9px;
   border-radius: 6px;
-  background-color: #f4f5f7;
-  color: var(--text-secondary);
+  background-color: #f3f4f6;
+  color: #4b5563;
 }
 
 .tag-pill.skill {
   background-color: var(--brand-soft);
   color: var(--brand-dark);
+  font-weight: 500;
 }
 
 .cand-statements {
-  padding: 12px 14px;
+  padding: 11px 14px;
   border-radius: 8px;
   background-color: #f8fafb;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
 }
 
 .cand-statements p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
-  color: #4b5563;
 }
 
 .cand-statements strong {
@@ -951,6 +1189,7 @@ onBeforeUnmount(() => {
 .cand-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -963,7 +1202,6 @@ onBeforeUnmount(() => {
   color: var(--danger);
   font-size: 13px;
   font-weight: 500;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-danger-outline:hover {
@@ -1015,7 +1253,8 @@ onBeforeUnmount(() => {
 .modal-panel {
   width: 100%;
   max-width: 460px;
-  overflow: visible;
+  max-height: 92vh;
+  overflow-y: auto;
   background-color: #ffffff;
   border-radius: 16px;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
@@ -1169,8 +1408,7 @@ onBeforeUnmount(() => {
 }
 
 .modal-actions {
-  padding: 14px 24px 20px;
-  border-top: 1px solid var(--border-light);
+  padding: 12px 24px 20px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -1186,14 +1424,19 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-@media (max-width: 680px) {
-  .modal-panel {
-    max-height: 90vh;
-    overflow-y: auto;
-  }
-
+@media (max-width: 720px) {
   .modal-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mgr-input {
+    width: 100%;
+    font-size: 16px;
+  }
+
+  .segmented-control {
+    max-width: 100%;
+    overflow-x: auto;
   }
 }
 </style>

@@ -5,14 +5,10 @@ import NotificationsView from '../views/NotificationsView.vue'
 import StudentProjectsView from '../views/StudentProjectsView.vue'
 import StudentOpportunityView from '../views/StudentOpportunityView.vue'
 import StudentApplicationsView from '../views/StudentApplicationsView.vue'
-import StudentInvitationsView from '../views/StudentInvitationsView.vue'
-import StudentSupplementView from '../views/StudentSupplementView.vue'
 import ManagedProjectsView from '../views/ManagedProjectsView.vue'
-import ManagedProjectDetailView from '../views/ManagedProjectDetailView.vue'
 import StudentProfileView from '../views/StudentProfileView.vue'
 import RecruiterHomeView from '../views/RecruiterHomeView.vue'
 import RecruiterProjectDetailView from '../views/RecruiterProjectDetailView.vue'
-import RecruiterSupplementView from '../views/RecruiterSupplementView.vue'
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminChangeRequestsView from '../views/admin/AdminChangeRequestsView.vue'
 import AdminSupplementView from '../views/admin/AdminSupplementView.vue'
@@ -31,33 +27,58 @@ const routes = [
     path: '/notifications',
     name: 'notifications',
     component: NotificationsView,
-    meta: { title: '消息通知', roles: ['student', 'recruiter', 'admin'] },
+    meta: { title: '消息通知', roles: ['student', 'teacher', 'admin'] },
   },
 
-  // Student routes (Steps 2 & 3)
+  // Unified User Portal routes (Student & Teacher with role-based permissions)
   {
-    path: '/student/home',
-    redirect: '/student/projects',
-  },
-  {
-    path: '/student/projects',
-    name: 'student-projects',
+    path: '/projects',
+    name: 'explore-projects',
     component: StudentProjectsView,
     meta: {
-      role: 'student',
+      roles: ['student', 'teacher'],
       title: '探索项目',
       fullBleed: true,
     },
   },
   {
-    path: '/student/opportunity/:id',
-    name: 'student-opportunity',
+    path: '/opportunity/:id',
+    name: 'opportunity-detail',
     component: StudentOpportunityView,
     meta: {
-      role: 'student',
+      roles: ['student', 'teacher'],
       title: '项目详情',
     },
   },
+  {
+    path: '/publish',
+    name: 'publish-project',
+    component: RecruiterHomeView,
+    meta: {
+      roles: ['student', 'teacher'],
+      title: '项目招募',
+    },
+  },
+  {
+    path: '/managed',
+    name: 'managed-projects',
+    component: ManagedProjectsView,
+    meta: {
+      roles: ['student', 'teacher'],
+      title: '负责的项目',
+    },
+  },
+  {
+    path: '/managed/:id',
+    name: 'managed-project-detail',
+    component: RecruiterProjectDetailView,
+    meta: {
+      roles: ['student', 'teacher'],
+      title: '项目管理与成员筛选',
+    },
+  },
+
+  // Student-only routes
   {
     path: '/student/applications',
     name: 'student-applications',
@@ -65,42 +86,6 @@ const routes = [
     meta: {
       role: 'student',
       title: '我的投递',
-    },
-  },
-  {
-    path: '/student/invitations',
-    name: 'student-invitations',
-    component: StudentInvitationsView,
-    meta: {
-      role: 'student',
-      title: '收到的邀约',
-    },
-  },
-  {
-    path: '/student/supplement',
-    name: 'student-supplement',
-    component: StudentSupplementView,
-    meta: {
-      role: 'student',
-      title: '补录项目',
-    },
-  },
-  {
-    path: '/student/managed',
-    name: 'student-managed',
-    component: ManagedProjectsView,
-    meta: {
-      role: 'student',
-      title: '负责的项目',
-    },
-  },
-  {
-    path: '/student/project/:id',
-    name: 'student-managed-detail',
-    component: ManagedProjectDetailView,
-    meta: {
-      role: 'student',
-      title: '候选人查看',
     },
   },
   {
@@ -113,45 +98,20 @@ const routes = [
     },
   },
 
-  // Recruiter routes (Step 4)
-  {
-    path: '/recruiter/home',
-    name: 'recruiter-home',
-    component: RecruiterHomeView,
-    meta: {
-      role: 'recruiter',
-      title: '项目招募',
-    },
-  },
-  {
-    path: '/recruiter/project/:id',
-    name: 'recruiter-project-detail',
-    component: RecruiterProjectDetailView,
-    meta: {
-      role: 'recruiter',
-      title: '项目管理与候选人筛选',
-    },
-  },
-  {
-    path: '/recruiter/supplement',
-    name: 'recruiter-supplement',
-    component: RecruiterSupplementView,
-    meta: {
-      role: 'recruiter',
-      title: '补录邀约',
-    },
-  },
-  {
-    path: '/recruiter/managed',
-    name: 'recruiter-managed',
-    component: ManagedProjectsView,
-    meta: {
-      role: 'recruiter',
-      title: '负责的项目',
-    },
-  },
+  // Legacy path redirects for bookmark/link compatibility
+  { path: '/student/home', redirect: '/projects' },
+  { path: '/student/projects', redirect: '/projects' },
+  { path: '/student/opportunity/:id', redirect: (to) => `/opportunity/${to.params.id}` },
+  { path: '/student/supplement', redirect: '/projects' },
+  { path: '/student/invitations', redirect: '/student/applications' },
+  { path: '/student/managed', redirect: '/managed' },
+  { path: '/student/project/:id', redirect: (to) => `/managed/${to.params.id}` },
+  { path: '/recruiter/home', redirect: '/publish' },
+  { path: '/recruiter/managed', redirect: '/managed' },
+  { path: '/recruiter/supplement', redirect: '/managed' },
+  { path: '/recruiter/project/:id', redirect: (to) => `/managed/${to.params.id}` },
 
-  // Admin routes (Step 5)
+  // Admin routes (kept untouched)
   {
     path: '/admin/dashboard',
     name: 'admin-dashboard',

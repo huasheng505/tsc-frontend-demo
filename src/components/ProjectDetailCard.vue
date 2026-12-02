@@ -2,9 +2,12 @@
 import { computed } from 'vue'
 import {
   appStore,
+  canManageProject,
   formatDateTime,
+  getProjectPhaseInfo,
+  hasStudentExitedProject,
+  isOfficialProject,
   openApplyDialog,
-  roomState,
 } from '../stores/appStore'
 
 const props = defineProps({
@@ -18,12 +21,32 @@ const props = defineProps({
   },
 })
 
-const stateText = computed(() => (props.project ? roomState(props.project) : ''))
-const isOpen = computed(() => stateText.value === '报名中')
+const phaseInfo = computed(() =>
+  props.project
+    ? getProjectPhaseInfo(props.project)
+    : { phase: 'closed', label: '', supplementDaysLeft: 0 },
+)
+const stateText = computed(() => phaseInfo.value.label)
+const isOpen = computed(
+  () => phaseInfo.value.phase === 'recruiting' || phaseInfo.value.phase === 'supplement',
+)
+const phaseTone = computed(() => {
+  if (phaseInfo.value.phase === 'recruiting') return 'teal'
+  if (phaseInfo.value.phase === 'supplement') return 'warning'
+  return 'neutral'
+})
+
+const isTeacher = computed(() => appStore.user?.role === 'teacher')
+const isOwner = computed(() => canManageProject(props.project))
+const isExited = computed(() =>
+  props.project ? hasStudentExitedProject(props.project.id) : false,
+)
 
 const mayApply = computed(() => {
-  if (!props.project) return false
-  return isOpen.value && (!props.project.applied || props.project.applied.status === 'returned')
+  if (!props.project || isTeacher.value || isOwner.value || isExited.value) {
+    return false
+  }
+  return isOpen.value && !props.project.applied
 })
 
 const appliedStatusLabel = computed(() => {
@@ -53,8 +76,14 @@ function handleApply() {
           <span class="quota-highlight" :class="{ muted: !isOpen }">
             已录 {{ project.committed }}/{{ project.quota }}
           </span>
-          <span class="status-chip" :class="isOpen ? 'teal' : 'neutral'">
+          <span class="status-chip" :class="phaseTone">
             {{ stateText }}
+          </span>
+          <span
+            class="status-chip"
+            :class="isOfficialProject(project) ? 'success' : 'neutral'"
+          >
+            {{ isOfficialProject(project) ? '官方项目' : '非官方项目' }}
           </span>
         </div>
 
@@ -101,19 +130,32 @@ function handleApply() {
       </div>
 
       <div class="header-actions">
+        <span v-if="isTeacher" class="status-chip neutral">教师端仅支持浏览</span>
+
+        <template v-else-if="isOwner">
+          <span class="status-chip teal">我负责的项目</span>
+          <router-link :to="`/managed/${project.id}`" class="btn-progress">
+            进入项目管理
+          </router-link>
+        </template>
+
+        <button v-else-if="isExited" type="button" class="btn-disabled" disabled>
+          已退出，不可再投
+        </button>
+
         <button
-          v-if="mayApply"
+          v-else-if="mayApply"
           type="button"
           class="btn-apply"
           @click="handleApply"
         >
-          {{ project.applied?.status === 'returned' ? '重新投递' : '投递项目' }}
+          {{ phaseInfo.phase === 'supplement' ? '补录投递' : '投递项目' }}
         </button>
 
         <template v-else-if="project.applied">
           <span class="status-chip warning">{{ appliedStatusLabel }}</span>
           <router-link to="/student/applications" class="btn-progress">
-            查看投递进度
+            查看我的投递
           </router-link>
         </template>
 
@@ -123,10 +165,10 @@ function handleApply() {
       </div>
     </header>
 
-    <!-- Returned Notice Banner -->
-    <div v-if="project.applied?.status === 'returned'" class="returned-banner" role="alert">
-      <strong>投递已退回（原第 {{ project.applied.preference_order }} 志愿）：</strong>
-      <span>{{ project.applied.return_reason || '项目要求已变更，请核对后重新投递。' }}</span>
+    <!-- Supplement Notice Banner -->
+    <div v-if="phaseInfo.phase === 'supplement'" class="returned-banner" role="status">
+      <strong>5 日补录阶段进行中（剩 {{ phaseInfo.supplementDaysLeft }} 天）：</strong>
+      <span>未投递且符合条件的同学可继续正常投递；首轮待补录名单中的同学将由项目责任人审核或发起邀约。</span>
     </div>
 
     <!-- Detail Body -->
@@ -206,13 +248,16 @@ function handleApply() {
           <div v-if="project.applied" class="spec-item">
             <span class="spec-label">当前投递状态</span>
             <span class="spec-value">
-              {{ appliedStatusLabel }}（第 {{ project.applied.preference_order }} 志愿）
+              {{ appliedStatusLabel }}
+              <template v-if="project.applied.preference_order">
+                （第 {{ project.applied.preference_order }} 志愿）
+              </template>
             </span>
           </div>
         </div>
       </section>
 
-      <!-- Team & Mentor Card -->
+      <!-- Team & Owners Card -->
       <section class="team-footer-card">
         <div class="team-left">
           <span class="team-avatar" aria-hidden="true">
@@ -221,9 +266,15 @@ function handleApply() {
           <div class="team-meta">
             <div class="team-name">{{ project.team_name || '招募团队' }}</div>
             <div class="team-sub">
-              <span>发布者：{{ project.recruiter_name }}</span>
-              <span v-if="project.backing_teacher_name" class="backing-tag">
-                背书教师：{{ project.backing_teacher_name }}
+              <span>
+                第一责任人：{{
+                  project.first_owner
+                    ? `${project.first_owner.name}（${project.first_owner.number}）`
+                    : '暂未指定（非官方项目）'
+                }}
+              </span>
+              <span v-if="project.second_owners?.length" class="backing-tag">
+                第二责任人：{{ project.second_owners.map((o) => o.name).join('、') }}
               </span>
             </div>
           </div>
@@ -231,7 +282,7 @@ function handleApply() {
 
         <router-link
           v-if="!standalone"
-          :to="`/student/opportunity/${project.id}`"
+          :to="`/opportunity/${project.id}`"
           class="standalone-link"
         >
           新页面查看详情 →
@@ -247,13 +298,27 @@ function handleApply() {
       </div>
 
       <div class="cta-btn-wrap">
+        <span v-if="isTeacher" class="status-chip neutral">教师端仅支持浏览</span>
+
+        <router-link
+          v-else-if="isOwner"
+          :to="`/managed/${project.id}`"
+          class="btn-progress"
+        >
+          进入项目管理
+        </router-link>
+
+        <button v-else-if="isExited" type="button" class="btn-disabled" disabled>
+          已退出，不可再投
+        </button>
+
         <button
-          v-if="mayApply"
+          v-else-if="mayApply"
           type="button"
           class="btn-apply"
           @click="handleApply"
         >
-          {{ project.applied?.status === 'returned' ? '重新投递' : '投递项目' }}
+          {{ phaseInfo.phase === 'supplement' ? '补录投递' : '投递项目' }}
         </button>
 
         <router-link
@@ -261,7 +326,7 @@ function handleApply() {
           to="/student/applications"
           class="btn-progress"
         >
-          查看投递进度（{{ appliedStatusLabel }}）
+          我的投递（{{ appliedStatusLabel }}）
         </router-link>
 
         <button v-else type="button" class="btn-disabled" disabled>

@@ -2,70 +2,83 @@
 import { computed, reactive, ref } from 'vue'
 import {
   appStore,
-  confirmAdmission,
-  declineAdmission,
+  confirmJoinProject,
+  declineJoinProject,
   formatDateTime,
-  openApplyDialog,
+  getProjectPhaseInfo,
+  isOfficialProject,
+  respondSupplementInterview,
   updateApplicationOrder,
+  withdrawApplication,
 } from '../stores/appStore'
 import BossConfirmDialog from '../components/BossConfirmDialog.vue'
 import NavIcon from '../components/NavIcon.vue'
 
-const filterMode = ref('all') // 'all' | 'offers' | 'joined'
+const filterMode = ref('all') // 'all' | 'action' | 'waitlist' | 'joined'
 const orderDrafts = reactive({})
 const confirmState = reactive({
   show: false,
+  mode: '', // 'withdraw' | 'declineJoin' | 'declineInterview'
+  title: '',
+  message: '',
+  confirmText: '确认',
   target: null,
 })
 
 const applications = computed(() => appStore.myApplications)
 
-const offersCount = computed(
-  () => applications.value.filter((a) => a.admission_status === 'pending_confirm').length,
+const ACTION_REQUIRED_STATUSES = ['selected', 'supp_interview_invited', 'supp_admit_invited']
+
+const actionCount = computed(
+  () => applications.value.filter((a) => ACTION_REQUIRED_STATUSES.includes(a.application_status)).length,
+)
+
+const waitlistCount = computed(
+  () =>
+    applications.value.filter((a) =>
+      ['waitlist', 'supp_interviewing'].includes(a.application_status),
+    ).length,
 )
 
 const joinedCount = computed(
-  () => applications.value.filter((a) => a.admission_status === 'joined').length,
+  () => applications.value.filter((a) => a.application_status === 'joined').length,
 )
 
 const visibleApplications = computed(() => {
-  if (filterMode.value === 'offers') {
-    return applications.value.filter((a) => a.admission_status === 'pending_confirm')
+  if (filterMode.value === 'action') {
+    return applications.value.filter((a) => ACTION_REQUIRED_STATUSES.includes(a.application_status))
+  }
+  if (filterMode.value === 'waitlist') {
+    return applications.value.filter((a) =>
+      ['waitlist', 'supp_interviewing'].includes(a.application_status),
+    )
   }
   if (filterMode.value === 'joined') {
-    return applications.value.filter((a) => a.admission_status === 'joined')
+    return applications.value.filter((a) => a.application_status === 'joined')
   }
   return applications.value
 })
 
-function statusKey(app) {
-  return app.admission_status || app.application_status
+function findProject(projectId) {
+  return appStore.projects.find((p) => p.id === projectId) || null
 }
 
 function statusLabel(app) {
-  const key = statusKey(app)
-  return (
-    appStore.constants.ADMISSION_STATUS[key] ||
-    appStore.constants.APPLICATION_STATUS[key] ||
-    key
-  )
+  const key = app.application_status
+  return appStore.constants.APPLICATION_STATUS[key] || key
 }
 
 function statusTone(app) {
-  const key = statusKey(app)
-  if (key === 'pending_confirm') return 'warning'
+  const key = app.application_status
   if (key === 'joined') return 'success'
-  if (key === 'interview') return 'teal'
-  if (key === 'returned') return 'warning'
-  if (key === 'rejected' || key === 'declined') return 'danger'
+  if (ACTION_REQUIRED_STATUSES.includes(key)) return 'warning'
+  if (key === 'interview' || key === 'supp_interviewing') return 'teal'
+  if (key === 'waitlist') return 'warning'
   return 'neutral'
 }
 
 function isOrderable(app) {
-  if (app.admission_status === 'joined' || app.admission_status === 'declined') {
-    return false
-  }
-  return ['pending', 'interview', 'admitted'].includes(app.application_status)
+  return ['pending', 'interview'].includes(app.application_status)
 }
 
 function getOrderDraft(app) {
@@ -84,33 +97,46 @@ function saveOrder(app) {
   updateApplicationOrder(app.application_id, val)
 }
 
-function handleConfirmOffer(app) {
-  confirmAdmission(app.admission_id)
-}
-
-function askDeclineOffer(app) {
+function askWithdraw(app) {
+  confirmState.mode = 'withdraw'
+  confirmState.title = '确认撤回投递'
+  confirmState.message = `确认撤回对「${app.title}」的投递吗？撤回后投递记录将被移除，志愿顺序立即释放。`
+  confirmState.confirmText = '确认撤回'
   confirmState.target = app
   confirmState.show = true
 }
 
-function handleDeclineConfirmed() {
-  if (confirmState.target) {
-    declineAdmission(confirmState.target.admission_id)
+function askDeclineJoin(app) {
+  confirmState.mode = 'declineJoin'
+  confirmState.title = '确认拒绝入组'
+  confirmState.message = `确认拒绝加入「${app.title}」吗？拒绝后志愿顺序将被释放，同时您的信息将退出该项目，之后不可再投递该项目。`
+  confirmState.confirmText = '确认拒绝入组'
+  confirmState.target = app
+  confirmState.show = true
+}
+
+function askDeclineInterview(app) {
+  confirmState.mode = 'declineInterview'
+  confirmState.title = '确认拒绝补录面试'
+  confirmState.message = `确认拒绝「${app.title}」的补录面试邀请吗？拒绝后您将离开该项目补录名单，志愿顺序释放，之后不可再投递该项目。`
+  confirmState.confirmText = '确认拒绝面试'
+  confirmState.target = app
+  confirmState.show = true
+}
+
+function handleConfirmAction() {
+  const target = confirmState.target
+  if (target) {
+    if (confirmState.mode === 'withdraw') {
+      withdrawApplication(target.application_id)
+    } else if (confirmState.mode === 'declineJoin') {
+      declineJoinProject(target.application_id)
+    } else if (confirmState.mode === 'declineInterview') {
+      respondSupplementInterview(target.application_id, false)
+    }
   }
   confirmState.show = false
   confirmState.target = null
-}
-
-function handleReapply(app) {
-  const project = appStore.projects.find((p) => p.id === app.project_id) || {
-    id: app.project_id,
-    title: app.title,
-    type: app.type,
-    team_name: app.team_name,
-  }
-  openApplyDialog(project, (newOrder) => {
-    orderDrafts[app.application_id] = newOrder
-  })
 }
 </script>
 
@@ -119,9 +145,9 @@ function handleReapply(app) {
     <header class="page-header">
       <div>
         <h1>我的投递</h1>
-        <p>管理志愿顺序，及时确认拟录取名额或跟进补录机会。</p>
+        <p>实时跟踪投递进度（待审核 / 待面试 / 已落选待补录 / 通过选拔 / 已入组），支持撤回投递、志愿排序及补录邀约确认。</p>
       </div>
-      <router-link to="/student/projects" class="btn-secondary">
+      <router-link to="/projects" class="btn-secondary">
         <span>探索项目 →</span>
       </router-link>
     </header>
@@ -142,14 +168,24 @@ function handleReapply(app) {
         <button
           type="button"
           class="segmented-btn"
-          :class="{ active: filterMode === 'offers' }"
-          :aria-pressed="filterMode === 'offers'"
-          @click="filterMode = 'offers'"
+          :class="{ active: filterMode === 'action' }"
+          :aria-pressed="filterMode === 'action'"
+          @click="filterMode = 'action'"
         >
-          <span>待确认录取</span>
-          <span class="seg-badge" :class="{ attention: offersCount > 0 }">
-            {{ offersCount }}
+          <span>待我确认/回应</span>
+          <span class="seg-badge" :class="{ attention: actionCount > 0 }">
+            {{ actionCount }}
           </span>
+        </button>
+        <button
+          type="button"
+          class="segmented-btn"
+          :class="{ active: filterMode === 'waitlist' }"
+          :aria-pressed="filterMode === 'waitlist'"
+          @click="filterMode = 'waitlist'"
+        >
+          <span>已落选待补录</span>
+          <span class="seg-badge">{{ waitlistCount }}</span>
         </button>
         <button
           type="button"
@@ -171,15 +207,17 @@ function handleReapply(app) {
       </div>
       <h2>
         {{
-          filterMode === 'offers'
-            ? '暂无待确认的录取'
-            : filterMode === 'joined'
-              ? '暂未确认加入任何项目'
-              : '还没有投递记录'
+          filterMode === 'action'
+            ? '暂无待确认或待回应的项目'
+            : filterMode === 'waitlist'
+              ? '暂无处于待补录状态的项目'
+              : filterMode === 'joined'
+                ? '暂未确认加入任何项目'
+                : '还没有投递记录'
         }}
       </h2>
-      <p>前往“探索项目”挑选感兴趣的科研、竞赛或工程实践项目进行投递。</p>
-      <router-link to="/student/projects" class="btn-primary">
+      <p>前往“探索项目”浏览处于招募中或 5 日补录期的项目并投递志愿。</p>
+      <router-link to="/projects" class="btn-primary empty-cta">
         去探索项目
       </router-link>
     </div>
@@ -190,23 +228,36 @@ function handleReapply(app) {
         v-for="app in visibleApplications"
         :key="app.application_id"
         class="boss-card app-card"
-        :class="{ highlight: app.admission_status === 'pending_confirm' }"
+        :class="{ highlight: ACTION_REQUIRED_STATUSES.includes(app.application_status) }"
       >
         <div class="app-main-row">
           <div class="app-info">
             <div class="app-badges">
               <span class="status-chip teal">{{ app.type }}</span>
+              <span
+                v-if="findProject(app.project_id)"
+                class="status-chip"
+                :class="isOfficialProject(findProject(app.project_id)) ? 'success' : 'neutral'"
+              >
+                {{ isOfficialProject(findProject(app.project_id)) ? '官方项目' : '非官方' }}
+              </span>
               <span class="team-name">{{ app.team_name }}</span>
-              <span class="order-pill">第 {{ app.preference_order }} 志愿</span>
+              <span v-if="app.preference_order" class="order-pill">第 {{ app.preference_order }} 志愿</span>
+              <span v-if="app.is_supplement_apply" class="status-chip teal">补录期投递</span>
             </div>
 
             <h2 class="app-title">
-              <router-link :to="`/student/opportunity/${app.project_id}`">
+              <router-link :to="`/opportunity/${app.project_id}`">
                 {{ app.title }}
               </router-link>
             </h2>
 
-            <div class="app-time">投递于 {{ formatDateTime(app.applied_at) }}</div>
+            <div class="app-time">
+              投递于 {{ formatDateTime(app.applied_at) }}
+              <template v-if="findProject(app.project_id)">
+                · 项目状态：{{ getProjectPhaseInfo(findProject(app.project_id)).label }}
+              </template>
+            </div>
           </div>
 
           <div class="app-right">
@@ -215,43 +266,62 @@ function handleReapply(app) {
             </span>
 
             <div class="app-actions">
-              <template v-if="app.admission_status === 'pending_confirm'">
+              <!-- Passed Selection or Supplement Admit Invite: Confirm / Decline Join -->
+              <template v-if="app.application_status === 'selected' || app.application_status === 'supp_admit_invited'">
                 <button
                   type="button"
                   class="btn-primary btn-sm"
-                  @click="handleConfirmOffer(app)"
+                  @click="confirmJoinProject(app.application_id)"
                 >
                   确认入组
                 </button>
                 <button
                   type="button"
                   class="btn-ghost btn-sm"
-                  @click="askDeclineOffer(app)"
+                  @click="askDeclineJoin(app)"
                 >
-                  放弃名额
+                  拒绝入组
                 </button>
               </template>
 
-              <button
-                v-else-if="app.application_status === 'returned'"
-                type="button"
-                class="btn-secondary btn-sm"
-                @click="handleReapply(app)"
-              >
-                重新投递
-              </button>
+              <!-- Supplement Interview Invite: Accept / Decline -->
+              <template v-else-if="app.application_status === 'supp_interview_invited'">
+                <button
+                  type="button"
+                  class="btn-primary btn-sm"
+                  @click="respondSupplementInterview(app.application_id, true)"
+                >
+                  同意面试
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost btn-sm"
+                  @click="askDeclineInterview(app)"
+                >
+                  拒绝面试
+                </button>
+              </template>
 
-              <router-link
-                v-else-if="app.application_status === 'rejected'"
-                to="/student/supplement"
-                class="text-action-link"
-              >
-                查看补录项目 →
-              </router-link>
+              <!-- Pending / Interview: Withdraw -->
+              <template v-else-if="isOrderable(app)">
+                <button
+                  type="button"
+                  class="btn-danger-outline btn-sm"
+                  @click="askWithdraw(app)"
+                >
+                  撤回投递
+                </button>
+                <router-link
+                  :to="`/opportunity/${app.project_id}`"
+                  class="text-action-link"
+                >
+                  项目详情 →
+                </router-link>
+              </template>
 
               <router-link
                 v-else
-                :to="`/student/opportunity/${app.project_id}`"
+                :to="`/opportunity/${app.project_id}`"
                 class="text-action-link"
               >
                 项目详情 →
@@ -260,10 +330,20 @@ function handleReapply(app) {
           </div>
         </div>
 
-        <!-- Returned Reason Banner -->
-        <div v-if="app.application_status === 'returned'" class="extra-row warning">
-          <strong>退回说明：</strong>
-          <span>{{ app.return_reason || '项目要求已发生变更，请确认后重新投递。' }}</span>
+        <!-- Contextual Progress Hints -->
+        <div v-if="app.application_status === 'waitlist'" class="extra-row info">
+          <strong>已落选待补录：</strong>
+          <span>您已进入该项目补录名单；项目到达招募截止时间自动进入 5 日补录期后，责任人可向您发送补录面试或直接入组邀约。</span>
+        </div>
+
+        <div v-else-if="app.application_status === 'supp_interviewing'" class="extra-row info">
+          <strong>补录面试中：</strong>
+          <span>您已同意补录面试，请留意导师联系信息，面试完成后责任人将决定是否向您发送入组邀请。</span>
+        </div>
+
+        <div v-else-if="app.application_status === 'selected' || app.application_status === 'supp_admit_invited'" class="extra-row warning">
+          <strong>待您再次确认入组：</strong>
+          <span>点击「确认入组」将立即占用名额并释放对应志愿顺序；若拒绝入组，您的信息将退出该项目且不可再投。</span>
         </div>
 
         <!-- Inline Preference Order Adjuster -->
@@ -292,11 +372,11 @@ function handleReapply(app) {
 
     <BossConfirmDialog
       :show="confirmState.show"
-      title="确认放弃录取名额"
-      :message="`确认放弃「${confirmState.target?.title || ''}」的录取吗？放弃后该名额将立即释放给其他同学。`"
-      confirm-text="确认放弃"
+      :title="confirmState.title"
+      :message="confirmState.message"
+      :confirm-text="confirmState.confirmText"
       danger
-      @confirm="handleDeclineConfirmed"
+      @confirm="handleConfirmAction"
       @cancel="confirmState.show = false"
     />
   </section>
@@ -305,6 +385,11 @@ function handleReapply(app) {
 <style scoped>
 .toolbar-row {
   margin-bottom: 16px;
+}
+
+.segmented-control {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .seg-badge {
@@ -396,7 +481,24 @@ function handleReapply(app) {
 .app-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
+}
+
+.btn-danger-outline {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+  background-color: #ffffff;
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.btn-danger-outline:hover {
+  background-color: var(--danger-soft);
+  border-color: var(--danger);
 }
 
 .text-action-link {
@@ -416,11 +518,17 @@ function handleReapply(app) {
   padding: 12px 24px;
   border-top: 1px solid var(--border-light);
   font-size: 13px;
+  line-height: 1.55;
 }
 
 .extra-row.warning {
   background-color: var(--warning-soft);
   color: #92400e;
+}
+
+.extra-row.info {
+  background-color: #eefafa;
+  color: #0b6e6f;
 }
 
 .order-bar {
@@ -481,6 +589,11 @@ function handleReapply(app) {
   color: var(--text-muted);
 }
 
+.empty-cta {
+  padding: 0 22px;
+  height: 38px;
+}
+
 @media (max-width: 720px) {
   .app-main-row {
     flex-direction: column;
@@ -492,6 +605,10 @@ function handleReapply(app) {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .order-input {
+    font-size: 16px;
   }
 }
 </style>

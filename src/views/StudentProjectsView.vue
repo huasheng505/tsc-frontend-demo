@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import {
   appStore,
   formatDateShort,
-  roomState,
+  getProjectPhaseInfo,
+  isOfficialProject,
   showToast,
 } from '../stores/appStore'
 import BossSelect from '../components/BossSelect.vue'
@@ -146,7 +147,7 @@ function resetFilters() {
 
 function handleCardClick(project) {
   if (isMobile.value) {
-    router.push(`/student/opportunity/${project.id}`)
+    router.push(`/opportunity/${project.id}`)
     return
   }
   selectedId.value = project.id
@@ -155,6 +156,15 @@ function handleCardClick(project) {
 function teamColor(id) {
   const palette = ['#00bebd', '#2f80ed', '#4c566a', '#6366f1', '#0ea5e9', '#10b981']
   return palette[(id - 1) % palette.length]
+}
+
+function phaseInfo(project) {
+  return getProjectPhaseInfo(project)
+}
+
+function isProjectActive(project) {
+  const p = phaseInfo(project).phase
+  return p === 'recruiting' || p === 'supplement'
 }
 
 function appliedBadgeLabel(project) {
@@ -300,7 +310,7 @@ function appliedBadgeLabel(project) {
                 <h2 class="card-title" :title="project.title">{{ project.title }}</h2>
                 <span
                   class="card-quota"
-                  :class="{ closed: roomState(project) !== '报名中' }"
+                  :class="{ closed: !isProjectActive(project) }"
                 >
                   {{ project.committed }}/{{ project.quota }} 名额
                 </span>
@@ -308,6 +318,18 @@ function appliedBadgeLabel(project) {
 
               <div class="card-tags">
                 <span class="tag-pill type">{{ project.type }}</span>
+                <span
+                  class="tag-pill"
+                  :class="isOfficialProject(project) ? 'official' : 'unofficial'"
+                >
+                  {{ isOfficialProject(project) ? '官方项目' : '非官方' }}
+                </span>
+                <span
+                  v-if="phaseInfo(project).phase === 'supplement'"
+                  class="tag-pill supplement"
+                >
+                  {{ phaseInfo(project).label }}
+                </span>
                 <span class="tag-pill">{{ project.grade_req || '不限' }}</span>
                 <span class="tag-pill">绩点 {{ project.gpa_req || '不限' }}</span>
                 <span class="tag-pill">{{ project.cet_req || '不限' }}</span>
@@ -330,19 +352,22 @@ function appliedBadgeLabel(project) {
                   {{ (project.team_name || '团').slice(0, 1) }}
                 </span>
                 <span class="team-label">
-                  {{ project.team_name }} · {{ project.recruiter_name }}
+                  {{ project.team_name }} · {{ project.first_owner?.name || project.recruiter_name }}
                 </span>
               </div>
 
               <div class="footer-right-meta">
                 <span
                   class="card-deadline"
-                  :class="{ closed: roomState(project) !== '报名中' }"
+                  :class="{
+                    closed: !isProjectActive(project),
+                    supplement: phaseInfo(project).phase === 'supplement',
+                  }"
                 >
                   {{
-                    roomState(project) === '报名中'
+                    phaseInfo(project).phase === 'recruiting'
                       ? `截止 ${formatDateShort(project.deadline)}`
-                      : roomState(project)
+                      : phaseInfo(project).label
                   }}
                 </span>
                 <span v-if="isMobile" class="mobile-detail-arrow">详情 ›</span>
@@ -698,10 +723,32 @@ function appliedBadgeLabel(project) {
   font-weight: 500;
 }
 
+.tag-pill.official {
+  background-color: #ecfdf5;
+  color: #059669;
+  font-weight: 500;
+}
+
+.tag-pill.unofficial {
+  background-color: #f3f4f6;
+  color: #6b7280;
+}
+
+.tag-pill.supplement {
+  background-color: #fffbeb;
+  color: #d97706;
+  font-weight: 600;
+}
+
 .tag-pill.applied {
   background-color: var(--warning-soft);
   color: #d97706;
   font-weight: 500;
+}
+
+.card-deadline.supplement {
+  color: #d97706;
+  font-weight: 600;
 }
 
 .card-bottom-footer {

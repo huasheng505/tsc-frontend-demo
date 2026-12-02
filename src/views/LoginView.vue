@@ -1,82 +1,71 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  DEMO_ACCOUNTS,
   getRoleHome,
-  loginUser,
+  loginUnifiedUser,
   quickSwitchAccount,
   showToast,
 } from '../stores/appStore'
-import BossSelect from '../components/BossSelect.vue'
 
 const router = useRouter()
 
-const roleOptions = [
-  { key: 'student', label: '学生', demoName: '林晓', demoNumber: 'S9001' },
-  { key: 'recruiter', label: '招募者', demoName: '张明', demoNumber: 'T9001' },
-  { key: 'admin', label: '管理员', demoName: '教学办', demoNumber: 'A9001' },
-]
-
-const recruiterKindOptions = [
-  { value: 'teacher', label: '教师', desc: '直接发布并管理项目' },
-  { value: 'leader', label: '团队负责人', desc: '需要教师背书' },
+const portalOptions = [
+  { key: 'user', label: '用户端' },
+  { key: 'admin', label: '管理员' },
 ]
 
 const form = reactive({
-  role: 'student',
-  recruiterKind: 'teacher',
-  name: '',
-  number: '',
+  portal: 'user', // 'user' | 'admin'
+  authCode: '',
+  password: '',
 })
 
 const errorMsg = ref('')
 const busy = ref(false)
 
-const currentRoleDemo = computed(() => {
-  if (form.role === 'recruiter' && form.recruiterKind === 'leader') {
-    return { name: '陈思', number: 'L9001' }
-  }
-  const found = roleOptions.find((r) => r.key === form.role)
-  return { name: found.demoName, number: found.demoNumber }
-})
-
-const otherDemoAccounts = computed(() => {
-  return DEMO_ACCOUNTS.filter((acc) => acc.role !== form.role)
-})
-
-function selectRole(roleKey) {
-  if (form.role === roleKey) return
-  form.role = roleKey
-  form.name = ''
-  form.number = ''
-  form.recruiterKind = 'teacher'
+function selectPortal(portalKey) {
+  if (form.portal === portalKey) return
+  form.portal = portalKey
+  form.authCode = ''
+  form.password = ''
   errorMsg.value = ''
 }
 
-function submitLogin(useDemo = false) {
+function submitLogin() {
   if (busy.value) return
-  const name = useDemo ? currentRoleDemo.value.name : form.name.trim()
-  const number = useDemo ? currentRoleDemo.value.number : form.number.trim()
-
-  if (!name || !number) {
-    errorMsg.value = `请填写姓名和${form.role === 'student' ? '学号' : '工号'}。`
+  const code = form.authCode.trim()
+  const pwd = form.password.trim()
+  if (!code || !pwd) {
+    errorMsg.value =
+      form.portal === 'admin'
+        ? '请输入管理员账号与密码。'
+        : '请输入统一认证码与密码。'
     return
   }
 
   busy.value = true
   errorMsg.value = ''
   setTimeout(() => {
-    const user = loginUser({
-      role: form.role,
-      name,
-      number,
-      recruiterKind: form.role === 'recruiter' ? form.recruiterKind : undefined,
+    const result = loginUnifiedUser({
+      authCode: code,
+      password: pwd,
+      isAdmin: form.portal === 'admin',
     })
     busy.value = false
-    showToast(`欢迎回来，${user.name}`, 'success')
-    router.replace(getRoleHome(user.role))
-  }, 180)
+    if (result.error || !result.user) {
+      errorMsg.value = result.error || '登录失败，请检查认证信息。'
+      return
+    }
+    const roleLabel =
+      result.user.role === 'teacher'
+        ? '教师端'
+        : result.user.role === 'admin'
+          ? '管理端'
+          : '学生端'
+    showToast(`欢迎回来，${result.user.name}（已自动路由至${roleLabel}）`, 'success')
+    router.replace(getRoleHome(result.user.role))
+  }, 160)
 }
 
 function jumpWithDemo(accountKey) {
@@ -89,7 +78,7 @@ function jumpWithDemo(accountKey) {
 
 <template>
   <div class="login-backdrop">
-    <!-- Subtle top-right campus support info matching BOSS login header -->
+    <!-- Top-right campus support info -->
     <div class="top-support">
       <svg viewBox="0 0 18 18" width="15" height="15" fill="none" aria-hidden="true">
         <path
@@ -121,105 +110,121 @@ function jumpWithDemo(accountKey) {
     <div class="login-card">
       <main class="card-right">
         <div class="right-top-badge">
-          <span class="badge-tag">本地演示预览</span>
+          <span class="badge-tag">统一认证登录 · 自动路由</span>
         </div>
 
-        <form class="login-form" @submit.prevent="submitLogin(false)" :aria-busy="busy">
+        <form class="login-form" :aria-busy="busy" @submit.prevent="submitLogin">
           <h1 class="form-title">登录互选平台</h1>
-          <p class="form-subtitle">选择身份，使用姓名与学号或工号进入对应工作台</p>
+          <p class="form-subtitle">
+            {{
+              form.portal === 'user'
+                ? '学生与教师统一从用户端登录，系统将按认证码自动分配对应权限'
+                : '教学办及学院管理员入口，管理变更审批与核验审计'
+            }}
+          </p>
 
-          <!-- BOSS-style 3-way Role Switcher -->
-          <div class="role-tabs" role="group" aria-label="登录身份">
+          <!-- 2-way Portal Switcher: 用户端 | 管理员 -->
+          <div class="role-tabs" role="group" aria-label="登录入口">
             <button
-              v-for="opt in roleOptions"
+              v-for="opt in portalOptions"
               :key="opt.key"
               type="button"
               class="role-tab"
-              :class="{ active: form.role === opt.key }"
-              :aria-pressed="form.role === opt.key"
+              :class="{ active: form.portal === opt.key }"
+              :aria-pressed="form.portal === opt.key"
               :disabled="busy"
-              @click="selectRole(opt.key)"
+              @click="selectPortal(opt.key)"
             >
               {{ opt.label }}
             </button>
           </div>
 
-          <!-- Custom BOSS-styled Dropdown for Recruiter Kind -->
-          <div v-if="form.role === 'recruiter'" class="recruiter-select-wrap">
-            <BossSelect
-              v-model="form.recruiterKind"
-              prefix="招募身份"
-              :options="recruiterKindOptions"
-              :disabled="busy"
-            />
-          </div>
-
-          <!-- Name Input -->
+          <!-- Unified Auth Code -->
           <div class="boss-input-row">
-            <label class="input-prefix" for="login-name">姓名</label>
-            <span class="prefix-divider" aria-hidden="true"></span>
-            <input
-              id="login-name"
-              v-model="form.name"
-              type="text"
-              maxlength="128"
-              autocomplete="name"
-              placeholder="请输入姓名"
-              class="inline-input"
-            />
-          </div>
-
-          <!-- Student / Staff Number Input -->
-          <div class="boss-input-row">
-            <label class="input-prefix" for="login-number">
-              {{ form.role === 'student' ? '学号' : '工号' }}
+            <label class="input-prefix" for="login-auth-code">
+              {{ form.portal === 'admin' ? '管理账号' : '统一认证码' }}
             </label>
             <span class="prefix-divider" aria-hidden="true"></span>
             <input
-              id="login-number"
-              v-model="form.number"
+              id="login-auth-code"
+              v-model="form.authCode"
               type="text"
               maxlength="64"
               autocomplete="username"
-              :placeholder="form.role === 'student' ? '请输入学号' : '请输入工号'"
+              :placeholder="
+                form.portal === 'admin'
+                  ? '请输入管理员账号（如 A9001）'
+                  : '请输入学号 / 工号（如 S9001 或 T9001）'
+              "
               class="inline-input"
             />
           </div>
+
+          <!-- Password -->
+          <div class="boss-input-row">
+            <label class="input-prefix" for="login-password">登录密码</label>
+            <span class="prefix-divider" aria-hidden="true"></span>
+            <input
+              id="login-password"
+              v-model="form.password"
+              type="password"
+              maxlength="64"
+              autocomplete="current-password"
+              placeholder="请输入统一认证密码（演示任意填写）"
+              class="inline-input"
+            />
+          </div>
+
+          <p v-if="form.portal === 'user'" class="routing-tip">
+            提示：系统根据统一认证码自动路由——<code>S</code> 开头进入学生端，<code>T</code> 开头进入教师端。
+          </p>
 
           <p v-if="errorMsg" class="login-error" role="alert">{{ errorMsg }}</p>
 
           <button type="submit" class="submit-btn" :disabled="busy">
-            {{ busy ? '正在进入…' : '进入工作台' }}
+            {{ busy ? '正在认证并进入…' : '统一认证登录' }}
           </button>
 
-          <!-- Compact Demo Quick Access Row -->
+          <!-- Demo Quick Access Row -->
           <div class="demo-row">
-            <button
-              type="button"
-              class="demo-pill primary"
-              :disabled="busy"
-              @click="submitLogin(true)"
-            >
-              <span class="demo-dot green"></span>
-              <span>使用演示账号（{{ currentRoleDemo.name }} · {{ currentRoleDemo.number }}）</span>
-            </button>
+            <template v-if="form.portal === 'user'">
+              <div class="demo-pair">
+                <button
+                  type="button"
+                  class="demo-pill primary"
+                  :disabled="busy"
+                  @click="jumpWithDemo('student')"
+                >
+                  <span class="demo-dot green"></span>
+                  <span>学生演示 · 林晓（S9001）</span>
+                </button>
+                <button
+                  type="button"
+                  class="demo-pill primary"
+                  :disabled="busy"
+                  @click="jumpWithDemo('teacher')"
+                >
+                  <span class="demo-dot teal"></span>
+                  <span>教师演示 · 张明（T9001）</span>
+                </button>
+              </div>
+            </template>
 
-            <div class="other-demos">
-              <span class="other-label">或直达：</span>
+            <template v-else>
               <button
-                v-for="acc in otherDemoAccounts"
-                :key="acc.key"
                 type="button"
-                class="demo-link"
-                @click="jumpWithDemo(acc.key)"
+                class="demo-pill primary"
+                :disabled="busy"
+                @click="jumpWithDemo('admin')"
               >
-                {{ acc.shortLabel }}
+                <span class="demo-dot green"></span>
+                <span>管理员演示 · 教学办（A9001）</span>
               </button>
-            </div>
+            </template>
           </div>
 
           <p class="bottom-footnote">
-            计算机学院 · 学生—导师/团队 互选平台 · 纯前端重构阶段，暂未连接后端
+            计算机学院 · 学生—导师/团队 互选平台 · 纯前端重构演示版本
           </p>
         </form>
       </main>
@@ -264,9 +269,8 @@ function jumpWithDemo(accountKey) {
 .login-card {
   position: relative;
   z-index: 5;
-  width: 468px;
+  width: 472px;
   max-width: 100%;
-  min-height: auto;
   background-color: #ffffff;
   border-radius: 20px;
   box-shadow: 0 22px 60px rgba(0, 82, 86, 0.22);
@@ -274,7 +278,7 @@ function jumpWithDemo(accountKey) {
 
 .card-right {
   width: 100%;
-  padding: 24px 40px 32px;
+  padding: 24px 38px 32px;
   display: flex;
   flex-direction: column;
 }
@@ -310,10 +314,11 @@ function jumpWithDemo(accountKey) {
 }
 
 .form-subtitle {
-  margin: 6px 0 20px;
+  margin: 6px 0 18px;
   text-align: center;
   font-size: 12px;
   color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .role-tabs {
@@ -321,7 +326,7 @@ function jumpWithDemo(accountKey) {
   border-radius: 10px;
   padding: 4px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   margin-bottom: 14px;
 }
@@ -346,10 +351,6 @@ function jumpWithDemo(accountKey) {
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
-.recruiter-select-wrap {
-  margin-bottom: 12px;
-}
-
 .boss-input-row {
   height: 44px;
   border: 1px solid #e3e7ed;
@@ -368,7 +369,7 @@ function jumpWithDemo(accountKey) {
 }
 
 .input-prefix {
-  width: 58px;
+  width: 72px;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 500;
@@ -397,6 +398,21 @@ function jumpWithDemo(accountKey) {
   color: #b0b7c3;
 }
 
+.routing-tip {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.routing-tip code {
+  background-color: #f3f4f6;
+  color: var(--brand-dark);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
 .login-error {
   margin: 0 0 10px;
   font-size: 12px;
@@ -404,7 +420,7 @@ function jumpWithDemo(accountKey) {
 }
 
 .submit-btn {
-  margin-top: 6px;
+  margin-top: 4px;
   height: 44px;
   width: 100%;
   border-radius: 10px;
@@ -434,8 +450,15 @@ function jumpWithDemo(accountKey) {
   gap: 8px;
 }
 
+.demo-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .demo-pill {
-  padding: 6px 14px;
+  padding: 6px 13px;
   border-radius: 999px;
   background-color: #f4fbfb;
   border: 1px solid #d5f0ef;
@@ -457,32 +480,14 @@ function jumpWithDemo(accountKey) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+}
+
+.demo-dot.green {
   background-color: #10b981;
 }
 
-.other-demos {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.other-label {
-  color: var(--text-muted);
-}
-
-.demo-link {
-  color: var(--brand-dark);
-  font-size: 12px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  transition: background-color 0.15s ease;
-}
-
-.demo-link:hover {
-  background-color: var(--brand-soft);
+.demo-dot.teal {
+  background-color: #00bebd;
 }
 
 .bottom-footnote {
@@ -499,6 +504,10 @@ function jumpWithDemo(accountKey) {
 
   .card-right {
     padding: 20px 22px 28px;
+  }
+
+  .inline-input {
+    font-size: 16px;
   }
 }
 </style>

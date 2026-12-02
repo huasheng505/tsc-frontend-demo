@@ -24,17 +24,14 @@ const navItems = computed(() => NAV_CONFIG[user.value?.role] || [])
 const roleTag = computed(() => {
   if (!user.value) return ''
   if (user.value.role === 'student') return '学生端'
-  if (user.value.role === 'recruiter') {
-    return user.value.recruiter_kind === 'leader' ? '负责人端' : '教师端'
-  }
+  if (user.value.role === 'teacher') return '教师端'
   return '管理端'
 })
 
 function isNavActive(itemPath) {
   if (route.path === itemPath) return true
-  if (itemPath === '/student/projects' && route.path.startsWith('/student/opportunity/')) return true
-  if (itemPath === '/student/managed' && route.path.startsWith('/student/project/')) return true
-  if (itemPath === '/recruiter/home' && route.path.startsWith('/recruiter/project/')) return true
+  if (itemPath === '/projects' && route.path.startsWith('/opportunity/')) return true
+  if (itemPath === '/managed' && route.path.startsWith('/managed/')) return true
   return false
 }
 

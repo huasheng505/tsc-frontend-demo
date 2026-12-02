@@ -16,7 +16,7 @@ const project = computed(() => {
 <template>
   <section class="opportunity-page">
     <div class="back-bar">
-      <router-link to="/student/projects" class="back-link">
+      <router-link to="/projects" class="back-link">
         ← 返回探索项目
       </router-link>
     </div>
@@ -26,7 +26,7 @@ const project = computed(() => {
     <div v-else class="boss-card not-found-card">
       <h2>未找到该项目</h2>
       <p>该项目编号不存在或已被移除，请返回项目列表重新选择。</p>
-      <button type="button" class="btn-primary" @click="router.push('/student/projects')">
+      <button type="button" class="btn-primary" @click="router.push('/projects')">
         返回项目列表
       </button>
     </div>

@@ -136,7 +136,6 @@ onBeforeUnmount(() => {
     <header class="page-header">
       <div>
         <h1>变更与延期审批</h1>
-        <p>审核发布超 30 分钟的项目修改申请及报名截止延期申请，审批通过后将自动同步生效。</p>
       </div>
     </header>
 
@@ -179,7 +178,6 @@ onBeforeUnmount(() => {
         <NavIcon name="file" :size="26" />
       </div>
       <h2>暂无{{ statusLabel(filterStatus) }}的申请</h2>
-      <p>当招募者提交项目要求变更或延期申请时，将在此展示并等待处理。</p>
     </div>
 
     <div v-else class="request-list">

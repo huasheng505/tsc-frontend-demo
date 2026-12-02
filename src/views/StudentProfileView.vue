@@ -84,9 +84,6 @@ function handleReset() {
       <header class="profile-card-head">
         <div>
           <h1>完善我的简历</h1>
-          <p class="head-sub">
-            带 <span class="req-star" aria-hidden="true">*</span> 为必填项，用于项目投递资格校验与导师初筛。
-          </p>
         </div>
 
         <span
@@ -174,7 +171,7 @@ function handleReset() {
 
           <!-- Row 4: Email & Self Intro -->
           <div class="form-field">
-            <label class="field-label" for="resume-email">邮箱（通知兜底，可选）</label>
+            <label class="field-label" for="resume-email">邮箱（可选）</label>
             <input
               id="resume-email"
               v-model="form.email"
@@ -185,7 +182,7 @@ function handleReset() {
           </div>
 
           <div class="form-field full-span">
-            <label class="field-label" for="resume-self-intro">自我介绍（竞赛经历、个人成就与目标）</label>
+            <label class="field-label" for="resume-self-intro">自我介绍</label>
             <textarea
               id="resume-self-intro"
               v-model="form.self_intro"
@@ -227,7 +224,7 @@ function handleReset() {
 
 .profile-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 18px;
@@ -240,12 +237,6 @@ function handleReset() {
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
-}
-
-.head-sub {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .form-grid {

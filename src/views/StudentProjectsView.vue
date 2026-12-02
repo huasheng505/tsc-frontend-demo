@@ -289,7 +289,6 @@ function appliedBadgeLabel(project) {
       <aside class="left-list-col" aria-label="项目列表">
         <div v-if="filteredProjects.length === 0" class="empty-list-card">
           <h3>没有符合条件的项目</h3>
-          <p>可以尝试放宽年级、方向或技能关键词筛选条件。</p>
           <button type="button" class="btn-primary btn-sm" @click="resetFilters">
             重置全部筛选
           </button>
@@ -821,16 +820,9 @@ function appliedBadgeLabel(project) {
 }
 
 .empty-list-card h3 {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 16px;
   color: var(--text-primary);
-}
-
-.empty-list-card p {
-  margin: 8px 0 18px;
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.5;
 }
 
 .right-detail-col {

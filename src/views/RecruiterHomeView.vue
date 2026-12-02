@@ -84,21 +84,11 @@ function handleReset() {
       <header class="publish-card-head">
         <div>
           <h1>发布招募项目</h1>
-          <p>
-            带 <span class="req-star" aria-hidden="true">*</span> 为必填项。发布后将自动进入您的「负责的项目」，可随时管理候选人与补录。
-          </p>
         </div>
         <span class="status-chip" :class="isTeacher ? 'success' : 'teal'">
-          {{ isTeacher ? '教师发布 · 第一责任人（官方项目）' : '学生发布 · 第二责任人' }}
+          {{ isTeacher ? '第一责任人 · 官方项目' : '第二责任人' }}
         </span>
       </header>
-
-      <div v-if="!isTeacher" class="owner-hint-banner">
-        <strong>责任人制度说明：</strong>
-        <span>
-          老师担任<strong>第一责任人</strong>的项目被学校认定为「官方项目」；学生可先发布为非官方项目，并在招募截止前于「负责的项目」随时补绑指导老师工号升级为官方项目。第一责任人与第二责任人拥有同等的最高管理权限。
-        </span>
-      </div>
 
       <form class="publish-form" @submit.prevent="handleCreate">
         <div class="form-grid">
@@ -128,14 +118,14 @@ function handleReset() {
 
           <div v-if="!isTeacher" class="form-field full-span">
             <label class="field-label" for="proj-first-owner">
-              第一责任人（指导教师工号，选填）
+              第一责任人（指导教师工号）
             </label>
             <input
               id="proj-first-owner"
               v-model="form.firstOwnerNumber"
               type="text"
               class="field-input"
-              placeholder="如：T9001（填写教师工号即视为官方项目；暂不填写也可先发布为非官方项目，截止前可随时补充）"
+              placeholder="如：T9001（选填）"
             />
           </div>
 
@@ -171,7 +161,7 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label">报名截止时间（默认当日 24:00 截止，届满自动进入 5 日补录）</label>
+            <label class="field-label">报名截止时间</label>
             <BossDatePicker v-model="form.deadline" />
           </div>
 
@@ -279,7 +269,7 @@ function handleReset() {
 
 .publish-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
@@ -293,23 +283,6 @@ function handleReset() {
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
-}
-
-.publish-card-head p {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.owner-hint-banner {
-  margin-bottom: 20px;
-  padding: 12px 15px;
-  border-radius: 10px;
-  background-color: #eefafa;
-  border: 1px solid #cceeee;
-  color: #0b6e6f;
-  font-size: 12.8px;
-  line-height: 1.6;
 }
 
 .form-grid {

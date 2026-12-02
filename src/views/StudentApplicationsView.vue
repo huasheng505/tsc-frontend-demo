@@ -145,7 +145,6 @@ function handleConfirmAction() {
     <header class="page-header">
       <div>
         <h1>我的投递</h1>
-        <p>实时跟踪投递进度（待审核 / 待面试 / 已落选待补录 / 通过选拔 / 已入组），支持撤回投递、志愿排序及补录邀约确认。</p>
       </div>
       <router-link to="/projects" class="btn-secondary">
         <span>探索项目 →</span>
@@ -216,7 +215,6 @@ function handleConfirmAction() {
                 : '还没有投递记录'
         }}
       </h2>
-      <p>前往“探索项目”浏览处于招募中或 5 日补录期的项目并投递志愿。</p>
       <router-link to="/projects" class="btn-primary empty-cta">
         去探索项目
       </router-link>
@@ -328,22 +326,6 @@ function handleConfirmAction() {
               </router-link>
             </div>
           </div>
-        </div>
-
-        <!-- Contextual Progress Hints -->
-        <div v-if="app.application_status === 'waitlist'" class="extra-row info">
-          <strong>已落选待补录：</strong>
-          <span>您已进入该项目补录名单；项目到达招募截止时间自动进入 5 日补录期后，责任人可向您发送补录面试或直接入组邀约。</span>
-        </div>
-
-        <div v-else-if="app.application_status === 'supp_interviewing'" class="extra-row info">
-          <strong>补录面试中：</strong>
-          <span>您已同意补录面试，请留意导师联系信息，面试完成后责任人将决定是否向您发送入组邀请。</span>
-        </div>
-
-        <div v-else-if="app.application_status === 'selected' || app.application_status === 'supp_admit_invited'" class="extra-row warning">
-          <strong>待您再次确认入组：</strong>
-          <span>点击「确认入组」将立即占用名额并释放对应志愿顺序；若拒绝入组，您的信息将退出该项目且不可再投。</span>
         </div>
 
         <!-- Inline Preference Order Adjuster -->
@@ -521,16 +503,6 @@ function handleConfirmAction() {
   line-height: 1.55;
 }
 
-.extra-row.warning {
-  background-color: var(--warning-soft);
-  color: #92400e;
-}
-
-.extra-row.info {
-  background-color: #eefafa;
-  color: #0b6e6f;
-}
-
 .order-bar {
   background-color: #f8fafb;
   display: flex;
@@ -578,15 +550,9 @@ function handleConfirmAction() {
 }
 
 .empty-card h2 {
-  margin: 0;
+  margin: 0 0 20px;
   font-size: 17px;
   color: var(--text-primary);
-}
-
-.empty-card p {
-  margin: 8px 0 20px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .empty-cta {

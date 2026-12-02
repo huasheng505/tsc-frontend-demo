@@ -92,7 +92,6 @@ function barWidth(rows, count) {
     <header class="page-header">
       <div>
         <h1>运行总览</h1>
-        <p>实时掌握学院互选参与情况、待办审批进度与补录窗口状态。</p>
       </div>
       <router-link to="/admin/audit" class="btn-secondary">
         <NavIcon name="shield" :size="16" />
@@ -109,7 +108,6 @@ function barWidth(rows, count) {
           </span>
           <div>
             <strong>变更与延期审批</strong>
-            <p>核对项目变更前后差异并执行审批</p>
           </div>
         </div>
         <div class="shortcut-right">
@@ -127,7 +125,6 @@ function barWidth(rows, count) {
           </span>
           <div>
             <strong>补录窗口管理</strong>
-            <p>控制补录池开放时长与公示未匹配列表</p>
           </div>
         </div>
         <div class="shortcut-right">

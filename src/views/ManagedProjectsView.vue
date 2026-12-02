@@ -44,7 +44,6 @@ function openDetail(project) {
     <header class="page-header">
       <div>
         <h1>我负责的项目</h1>
-        <p>所有第一责任人与第二责任人均拥有项目完整管理权限；进入 5 日补录期的项目会自动置顶。</p>
       </div>
       <router-link to="/publish" class="btn-primary">
         <NavIcon name="plus" :size="16" />
@@ -52,19 +51,11 @@ function openDetail(project) {
       </router-link>
     </header>
 
-    <div class="notice-banner">
-      <NavIcon name="shield" :size="17" />
-      <span>
-        责任人权限说明：教师作为<strong>第一责任人</strong>的项目为学校认证的「官方项目」；学生发布时可先为「非官方项目」，并在招募截止前于项目详情内随时补绑教师工号。第一与第二责任人均具备审核、面试、通过选拔、补录邀约与指派成员的全部权限。
-      </span>
-    </div>
-
     <div v-if="managedList.length === 0" class="boss-card empty-card">
       <div class="empty-icon">
         <NavIcon name="users" :size="26" />
       </div>
       <h2>暂无负责的项目</h2>
-      <p>您可以前往「项目招募」发布新项目，或请已有项目的责任人将您的学号/工号添加为第二责任人。</p>
       <router-link to="/publish" class="btn-primary empty-cta">
         前往发布项目
       </router-link>
@@ -134,20 +125,6 @@ function openDetail(project) {
 </template>
 
 <style scoped>
-.notice-banner {
-  margin-bottom: 18px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background-color: #eefafa;
-  border: 1px solid #cceeee;
-  color: #0b6e6f;
-  font-size: 13px;
-  line-height: 1.6;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
 .managed-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -243,15 +220,9 @@ function openDetail(project) {
 }
 
 .empty-card h2 {
-  margin: 0;
+  margin: 0 0 18px;
   font-size: 17px;
   color: var(--text-primary);
-}
-
-.empty-card p {
-  margin: 8px 0 18px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .empty-cta {

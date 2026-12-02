@@ -61,7 +61,6 @@ onBeforeUnmount(() => {
     <header class="page-header">
       <div>
         <h1>学生核验</h1>
-        <p>抽查核验学生绩点档位、四六级水平与简历陈述；每次查看均自动写入审计留痕。</p>
       </div>
     </header>
 
@@ -139,9 +138,6 @@ onBeforeUnmount(() => {
             </tr>
           </tbody>
         </table>
-      </div>
-      <div class="table-footnote">
-        每次点击「核验查看」都会自动在「审计记录」生成一条敏感读取留痕（操作者、对象、事由与时间）。
       </div>
     </div>
 
@@ -297,13 +293,6 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 40px 16px !important;
   color: var(--text-muted) !important;
-}
-
-.table-footnote {
-  padding: 12px 16px;
-  font-size: 12px;
-  color: var(--text-muted);
-  background-color: #fafbfc;
 }
 
 /* Modal */

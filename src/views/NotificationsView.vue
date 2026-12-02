@@ -37,7 +37,6 @@ function getTypeMeta(type) {
     <header class="page-header">
       <div>
         <h1>消息通知</h1>
-        <p>查看投递进展、录取和补录邀约。</p>
       </div>
       <button
         type="button"

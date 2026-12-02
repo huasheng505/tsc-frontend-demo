@@ -68,7 +68,6 @@ onBeforeUnmount(() => {
             class="field-input"
             autofocus
           />
-          <p class="field-hint">1–99 的整数，数字越小表示志愿越优先。</p>
           <p v-if="dialogState.error" class="field-error" role="alert">
             {{ dialogState.error }}
           </p>
@@ -162,12 +161,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 8px;
-}
-
-.field-hint {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
 }
 
 .field-error {

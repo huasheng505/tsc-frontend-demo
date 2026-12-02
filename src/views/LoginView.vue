@@ -78,19 +78,6 @@ function jumpWithDemo(accountKey) {
 
 <template>
   <div class="login-backdrop">
-    <!-- Top-right campus support info -->
-    <div class="top-support">
-      <svg viewBox="0 0 18 18" width="15" height="15" fill="none" aria-hidden="true">
-        <path
-          d="M3.5 4.5C3.5 3.95 3.95 3.5 4.5 3.5H13.5C14.05 3.5 14.5 3.95 14.5 4.5V13.5C14.5 14.05 14.05 14.5 13.5 14.5H4.5C3.95 14.5 3.5 14.05 3.5 13.5V4.5Z"
-          stroke="currentColor"
-          stroke-width="1.3"
-        />
-        <path d="M6 7.5H12M6 10.5H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-      </svg>
-      <span>计算机学院教务支持 · 学生—导师互选平台</span>
-    </div>
-
     <!-- Subtle bottom skyline silhouette -->
     <svg
       class="skyline-svg"
@@ -109,19 +96,8 @@ function jumpWithDemo(accountKey) {
     <!-- Main Centered Login Card -->
     <div class="login-card">
       <main class="card-right">
-        <div class="right-top-badge">
-          <span class="badge-tag">统一认证登录 · 自动路由</span>
-        </div>
-
         <form class="login-form" :aria-busy="busy" @submit.prevent="submitLogin">
           <h1 class="form-title">登录互选平台</h1>
-          <p class="form-subtitle">
-            {{
-              form.portal === 'user'
-                ? '学生与教师统一从用户端登录，系统将按认证码自动分配对应权限'
-                : '教学办及学院管理员入口，管理变更审批与核验审计'
-            }}
-          </p>
 
           <!-- 2-way Portal Switcher: 用户端 | 管理员 -->
           <div class="role-tabs" role="group" aria-label="登录入口">
@@ -170,14 +146,10 @@ function jumpWithDemo(accountKey) {
               type="password"
               maxlength="64"
               autocomplete="current-password"
-              placeholder="请输入统一认证密码（演示任意填写）"
+              placeholder="请输入登录密码"
               class="inline-input"
             />
           </div>
-
-          <p v-if="form.portal === 'user'" class="routing-tip">
-            提示：系统根据统一认证码自动路由——<code>S</code> 开头进入学生端，<code>T</code> 开头进入教师端。
-          </p>
 
           <p v-if="errorMsg" class="login-error" role="alert">{{ errorMsg }}</p>
 
@@ -222,10 +194,6 @@ function jumpWithDemo(accountKey) {
               </button>
             </template>
           </div>
-
-          <p class="bottom-footnote">
-            计算机学院 · 学生—导师/团队 互选平台 · 纯前端重构演示版本
-          </p>
         </form>
       </main>
     </div>
@@ -242,18 +210,6 @@ function jumpWithDemo(accountKey) {
   justify-content: center;
   padding: 28px 16px;
   overflow: hidden;
-}
-
-.top-support {
-  position: absolute;
-  top: 22px;
-  right: 32px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 13px;
-  z-index: 2;
 }
 
 .skyline-svg {
@@ -278,25 +234,9 @@ function jumpWithDemo(accountKey) {
 
 .card-right {
   width: 100%;
-  padding: 24px 38px 32px;
+  padding: 30px 38px 32px;
   display: flex;
   flex-direction: column;
-}
-
-.right-top-badge {
-  display: flex;
-  justify-content: flex-start;
-  margin-bottom: 10px;
-}
-
-.badge-tag {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--brand-dark);
-  background-color: var(--brand-soft);
-  border: 1px solid #ccf0ef;
-  padding: 3px 10px;
-  border-radius: 6px;
 }
 
 .login-form {
@@ -306,19 +246,11 @@ function jumpWithDemo(accountKey) {
 }
 
 .form-title {
-  margin: 0;
+  margin: 0 0 20px;
   text-align: center;
   font-size: 22px;
   font-weight: 700;
   color: var(--text-primary);
-}
-
-.form-subtitle {
-  margin: 6px 0 18px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.5;
 }
 
 .role-tabs {
@@ -398,21 +330,6 @@ function jumpWithDemo(accountKey) {
   color: #b0b7c3;
 }
 
-.routing-tip {
-  margin: 0 0 10px;
-  font-size: 11.5px;
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.routing-tip code {
-  background-color: #f3f4f6;
-  color: var(--brand-dark);
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-weight: 600;
-}
-
 .login-error {
   margin: 0 0 10px;
   font-size: 12px;
@@ -490,20 +407,9 @@ function jumpWithDemo(accountKey) {
   background-color: #00bebd;
 }
 
-.bottom-footnote {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 11px;
-  color: #a0aab4;
-}
-
 @media (max-width: 600px) {
-  .top-support {
-    display: none;
-  }
-
   .card-right {
-    padding: 20px 22px 28px;
+    padding: 24px 22px 28px;
   }
 
   .inline-input {

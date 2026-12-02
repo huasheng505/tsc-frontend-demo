@@ -99,7 +99,6 @@ function resetFilters() {
     <header class="page-header">
       <div>
         <h1>审计中心</h1>
-        <p>统一记录登录、敏感画像查看、审批决策与核心业务变更，支持全链路追溯。</p>
       </div>
     </header>
 

@@ -99,16 +99,8 @@ onBeforeUnmount(() => {
     <header class="page-header">
       <div>
         <h1>补录管理</h1>
-        <p>控制补录窗口开启时长与提前关闭事由，并公示未匹配学生与未招满项目池。</p>
       </div>
     </header>
-
-    <div class="info-banner">
-      <NavIcon name="layers" :size="17" />
-      <span>
-        补录公示说明：补录按项目划分，右侧仅公示首轮投递该项目且录取失败进入补录池的学生（导师可对其主动邀约）；补录阶段新投递的学生由导师按正常流程筛选录取。
-      </span>
-    </div>
 
     <!-- Window Control Card -->
     <section class="boss-card window-card">
@@ -133,7 +125,6 @@ onBeforeUnmount(() => {
             <p v-if="win?.closeReason">
               上次关闭：{{ formatDateTime(win.closedAt) }} · 事由：{{ win.closeReason }}
             </p>
-            <p v-else>开启后将按设定工作日自动计算截止时间</p>
           </div>
         </div>
 
@@ -229,7 +220,6 @@ onBeforeUnmount(() => {
           <header class="modal-head">
             <div>
               <h2>关闭补录窗口</h2>
-              <p>提前关闭后，学生补录投递与招募者反向邀约入口将立即停用。</p>
             </div>
             <button type="button" class="close-btn" @click="closeModal.show = false">
               <NavIcon name="close" :size="18" />
@@ -266,19 +256,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.info-banner {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background-color: #eefafa;
-  border: 1px solid #cceeee;
-  color: #0b6e6f;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .window-card {
   padding: 20px 24px;
   margin-bottom: 18px;

@@ -381,17 +381,15 @@ onBeforeUnmount(() => {
       <!-- Ownership Management Sub-panel -->
       <div v-if="canManage" class="managers-box">
         <div class="managers-head">
-          <strong>责任人团队（第一 & 第二责任人均拥有全部最高管理权限）</strong>
-          <span>仅有教师担任第一责任人的项目会被学校认定为官方项目</span>
+          <strong>责任人团队</strong>
         </div>
 
         <!-- First Owner Row -->
         <div class="owner-row">
-          <span class="owner-label">第一责任人（仅教师）：</span>
+          <span class="owner-label">第一责任人：</span>
           <div v-if="project.first_owner" class="owner-value">
             <span class="manager-pill official">
               <strong>{{ project.first_owner.name }}（{{ project.first_owner.number }}）</strong>
-              <small>官方项目认定</small>
             </span>
           </div>
           <div v-else class="owner-bind-wrap">
@@ -405,7 +403,7 @@ onBeforeUnmount(() => {
                 v-model="firstOwnerNumber"
                 type="text"
                 class="mgr-input"
-                placeholder="招募截止前补绑教师工号（如 T9001）"
+                placeholder="输入教师工号（如 T9001）"
               />
               <button type="submit" class="btn-primary btn-sm">绑定为官方项目</button>
             </form>
@@ -415,7 +413,7 @@ onBeforeUnmount(() => {
         <!-- Second Owners Row -->
         <div class="managers-body">
           <div class="owner-list-line">
-            <span class="owner-label">第二责任人（可多人）：</span>
+            <span class="owner-label">第二责任人：</span>
             <div v-if="secondOwners.length" class="manager-pills">
               <span v-for="m in secondOwners" :key="m.user_id" class="manager-pill">
                 <span>{{ m.name }}（{{ m.number }}）</span>
@@ -447,17 +445,7 @@ onBeforeUnmount(() => {
 
     <section v-else class="boss-card empty-card">
       <h2>未找到该项目</h2>
-      <p>该项目可能已被移除，请返回「负责的项目」。</p>
     </section>
-
-    <!-- Supplement Phase Highlight Banner -->
-    <div v-if="project && phaseInfo.phase === 'supplement'" class="supplement-banner" role="status">
-      <NavIcon name="clock" :size="17" />
-      <span>
-        <strong>已自动进入 5 日补录阶段（剩 {{ phaseInfo.supplementDaysLeft }} 天）：</strong>
-        首轮「已落选待补录」同学已自动置顶显示，您可直接发起<strong>补录面试邀请</strong>或<strong>补录入组邀约</strong>；补录期新投递的同学按正常流程筛选。
-      </span>
-    </div>
 
     <!-- Filter & Sort Toolbar -->
     <div v-if="project" class="sort-toolbar">
@@ -513,7 +501,6 @@ onBeforeUnmount(() => {
         <NavIcon name="users" :size="26" />
       </div>
       <h2>当前筛选下暂无学生</h2>
-      <p>学生投递或进入补录名单后，将在这里实时展示并可进行面试、选拔或邀约操作。</p>
     </div>
 
     <div v-else-if="project" class="applicant-list">
@@ -622,7 +609,7 @@ onBeforeUnmount(() => {
               </button>
             </template>
             <span v-else class="status-chip neutral">
-              已在补录名单 · 项目招募截止进入 5 日补录期后可发起邀约
+              待补录
             </span>
           </template>
 
@@ -665,9 +652,6 @@ onBeforeUnmount(() => {
           <header class="modal-head">
             <div>
               <h2>修改项目要求</h2>
-              <p>
-                发布 30 分钟内修改直接生效，超时自动转为提交变更申请待管理员审批。
-              </p>
             </div>
             <button type="button" class="close-btn" @click="showEditModal = false">
               <NavIcon name="close" :size="18" />
@@ -710,7 +694,7 @@ onBeforeUnmount(() => {
               <input v-model.number="editForm.quota" type="number" min="1" class="field-input" />
             </div>
             <div class="form-field">
-              <label class="field-label">报名截止时间（默认当日 24:00 截止）</label>
+              <label class="field-label">报名截止时间</label>
               <BossDatePicker v-model="editForm.deadline" />
             </div>
             <div class="form-field">
@@ -777,7 +761,6 @@ onBeforeUnmount(() => {
           <header class="modal-head">
             <div>
               <h2>申请延期</h2>
-              <p>申请延长项目招募截止时间，提交后由管理员审批。</p>
             </div>
             <button type="button" class="close-btn" @click="showExtendModal = false">
               <NavIcon name="close" :size="18" />
@@ -787,7 +770,7 @@ onBeforeUnmount(() => {
           <div class="modal-stack">
             <div class="form-field">
               <label class="field-label">
-                新的报名截止时间（默认当日 24:00 截止）<span class="req-star" aria-hidden="true">*</span>
+                新的报名截止时间<span class="req-star" aria-hidden="true">*</span>
               </label>
               <BossDatePicker v-model="extendForm.deadline" />
             </div>
@@ -917,11 +900,6 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
 }
 
-.managers-head span {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
 .owner-row,
 .managers-body {
   display: flex;
@@ -978,11 +956,6 @@ onBeforeUnmount(() => {
   color: #047857;
 }
 
-.manager-pill.official small {
-  font-size: 11px;
-  opacity: 0.85;
-}
-
 .remove-mgr-btn {
   width: 16px;
   height: 16px;
@@ -1021,20 +994,6 @@ onBeforeUnmount(() => {
 
 .mgr-input:focus {
   border-color: var(--brand);
-}
-
-.supplement-banner {
-  margin-bottom: 16px;
-  padding: 13px 16px;
-  border-radius: 10px;
-  background-color: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  font-size: 13px;
-  line-height: 1.6;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
 }
 
 .sort-toolbar {

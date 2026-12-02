@@ -25,7 +25,6 @@ const project = computed(() => {
 
     <div v-else class="boss-card not-found-card">
       <h2>未找到该项目</h2>
-      <p>该项目编号不存在或已被移除，请返回项目列表重新选择。</p>
       <button type="button" class="btn-primary" @click="router.push('/projects')">
         返回项目列表
       </button>
@@ -69,15 +68,9 @@ const project = computed(() => {
 }
 
 .not-found-card h2 {
-  margin: 0;
+  margin: 0 0 20px;
   font-size: 18px;
   color: var(--text-primary);
-}
-
-.not-found-card p {
-  margin: 8px 0 20px;
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 @media (max-width: 760px) {

@@ -165,12 +165,6 @@ function handleApply() {
       </div>
     </header>
 
-    <!-- Supplement Notice Banner -->
-    <div v-if="phaseInfo.phase === 'supplement'" class="returned-banner" role="status">
-      <strong>5 日补录阶段进行中（剩 {{ phaseInfo.supplementDaysLeft }} 天）：</strong>
-      <span>未投递且符合条件的同学可继续正常投递；首轮待补录名单中的同学将由项目责任人审核或发起邀约。</span>
-    </div>
-
     <!-- Detail Body -->
     <div class="detail-body">
       <!-- Direction Tags -->
@@ -468,17 +462,6 @@ function handleApply() {
   cursor: not-allowed;
 }
 
-.returned-banner {
-  margin: 16px 28px 0;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background-color: var(--warning-soft);
-  border: 1px solid #fde68a;
-  color: #92400e;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
 .detail-body {
   padding: 20px 28px 28px;
   display: flex;
@@ -671,10 +654,6 @@ function handleApply() {
   .detail-body {
     padding: 16px 18px 22px;
     gap: 20px;
-  }
-
-  .returned-banner {
-    margin: 14px 18px 0;
   }
 
   .specs-grid {

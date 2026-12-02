@@ -243,7 +243,7 @@ onBeforeUnmount(() => {
         </button>
 
         <div class="menu-section-head">
-          <span>常用标签（点击多选或取消）</span>
+          <span>常用标签</span>
           <span class="count-text">{{ selectedTags.length }} / {{ maxTags }}</span>
         </div>
 
@@ -279,10 +279,6 @@ onBeforeUnmount(() => {
             </svg>
             <span>{{ tag }}</span>
           </button>
-        </div>
-
-        <div class="menu-foot">
-          按回车或逗号可添加自定义标签 · 已选 {{ selectedTags.length }} / {{ maxTags }}
         </div>
       </div>
     </Transition>
@@ -512,13 +508,6 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   color: var(--text-muted);
   text-align: center;
-}
-
-.menu-foot {
-  padding-top: 6px;
-  border-top: 1px solid #eef2f5;
-  font-size: 11.5px;
-  color: var(--text-muted);
 }
 
 .boss-drop-enter-active,

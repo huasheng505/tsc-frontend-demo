@@ -38,7 +38,6 @@ function statusTone(s) {
     <header class="page-header">
       <div>
         <h1>通知送达</h1>
-        <p>监控企业微信与邮箱兜底通道的发送状态，支持对投递失败的消息执行单条重试。</p>
       </div>
     </header>
 

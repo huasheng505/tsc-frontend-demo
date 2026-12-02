@@ -9,6 +9,7 @@ import {
   showToast,
 } from '../stores/appStore'
 import BossSelect from '../components/BossSelect.vue'
+import BossComboFilter from '../components/BossComboFilter.vue'
 import ProjectDetailCard from '../components/ProjectDetailCard.vue'
 
 const router = useRouter()
@@ -66,6 +67,23 @@ const directionOptions = computed(() => {
   ]
 })
 
+const skillPresets = computed(() => appStore.constants.SKILL_PRESETS || [])
+
+function matchesSkillKeyword(project, rawSkill) {
+  const hay = `${project.title} ${project.description || ''} ${(project.directions || []).join(' ')}`.toLowerCase()
+  const tokens = rawSkill
+    .split('/')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+  return tokens.some((token) => {
+    if (token.length === 1) {
+      const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(hay)
+    }
+    return hay.includes(token)
+  })
+}
+
 const filteredProjects = computed(() => {
   const kw = filters.appliedQuery.trim().toLowerCase()
   const sk = filters.skill.trim().toLowerCase()
@@ -83,11 +101,8 @@ const filteredProjects = computed(() => {
     if (filters.direction && !(p.directions || []).includes(filters.direction)) {
       return false
     }
-    if (sk) {
-      const hay = `${p.title} ${p.description || ''} ${(p.directions || []).join(' ')}`.toLowerCase()
-      if (!hay.includes(sk)) {
-        return false
-      }
+    if (sk && !matchesSkillKeyword(p, sk)) {
+      return false
     }
     if (kw) {
       const hay = `${p.title} ${p.team_name || ''} ${p.recruiter_name || ''} ${p.description || ''} ${(p.directions || []).join(' ')}`.toLowerCase()
@@ -234,40 +249,11 @@ function appliedBadgeLabel(project) {
           :options="directionOptions"
         />
 
-        <div class="skill-input-pill" :class="{ filled: Boolean(filters.skill.trim()) }">
-          <svg
-            class="skill-icon"
-            viewBox="0 0 16 16"
-            width="13"
-            height="13"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M5.5 4.5L2.5 8L5.5 11.5M10.5 4.5L13.5 8L10.5 11.5M8.8 3.2L7.2 12.8"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <input
-            v-model="filters.skill"
-            type="text"
-            class="skill-input"
-            placeholder="技能关键词"
-            aria-label="技能关键词"
-          />
-          <button
-            v-if="filters.skill"
-            type="button"
-            class="skill-clear"
-            aria-label="清除技能关键词"
-            @click="filters.skill = ''"
-          >
-            ×
-          </button>
-        </div>
+        <BossComboFilter
+          v-model="filters.skill"
+          :presets="skillPresets"
+          placeholder="技能关键词"
+        />
       </div>
 
       <div class="filter-right">
@@ -508,75 +494,6 @@ function appliedBadgeLabel(project) {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-}
-
-.skill-input-pill {
-  height: 34px;
-  padding: 0 10px 0 11px;
-  border-radius: 8px;
-  background-color: #ffffff;
-  border: 1px solid transparent;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 210px;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.skill-input-pill:hover {
-  box-shadow: 0 2px 8px rgba(0, 190, 189, 0.12);
-}
-
-.skill-input-pill:focus-within,
-.skill-input-pill.filled {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(0, 190, 189, 0.1);
-}
-
-.skill-icon {
-  color: #9ca3af;
-  flex-shrink: 0;
-  transition: color 0.16s ease;
-}
-
-.skill-input-pill:focus-within .skill-icon,
-.skill-input-pill.filled .skill-icon {
-  color: var(--brand-dark);
-}
-
-.skill-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
-.skill-input::placeholder {
-  color: #9ca3af;
-}
-
-.skill-clear {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background-color: #eef1f4;
-  color: #6b7280;
-  font-size: 13px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.skill-clear:hover {
-  background-color: var(--brand-soft);
-  color: var(--brand-dark);
 }
 
 .filter-right {
@@ -876,18 +793,12 @@ function appliedBadgeLabel(project) {
 }
 
 @media (max-width: 768px) {
-  .search-input,
-  .skill-input {
+  .search-input {
     font-size: 16px;
   }
 }
 
 @media (max-width: 640px) {
-  .skill-input-pill {
-    width: 100%;
-    min-width: 0;
-  }
-
   .filter-right {
     width: 100%;
     justify-content: space-between;

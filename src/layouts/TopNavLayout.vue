@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
             </button>
 
             <div v-if="switchOpen" class="switch-menu">
-              <div class="switch-menu-head">演示身份快捷切换</div>
+              <div class="switch-menu-head">切换身份</div>
               <button
                 v-for="acc in DEMO_ACCOUNTS"
                 :key="acc.key"

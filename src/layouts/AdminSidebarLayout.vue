@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
           </span>
           <div class="brand-text">
             <strong>互选平台</strong>
-            <small>管理员端 · 计算机学院</small>
+            <small>管理端</small>
           </div>
         </router-link>
       </div>
@@ -180,7 +180,7 @@ onBeforeUnmount(() => {
             </button>
 
             <div v-if="switchOpen" class="switch-menu">
-              <div class="switch-menu-head">演示身份快捷切换</div>
+              <div class="switch-menu-head">切换身份</div>
               <button
                 v-for="acc in DEMO_ACCOUNTS"
                 :key="acc.key"

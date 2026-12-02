@@ -83,7 +83,7 @@ function handleReset() {
     <div class="boss-card profile-card">
       <header class="profile-card-head">
         <div>
-          <h1>完善我的简历</h1>
+          <h1>我的简历</h1>
         </div>
 
         <span
@@ -92,8 +92,8 @@ function handleReset() {
         >
           {{
             missingCoreCount === 0
-              ? '核心资料 4/4 已齐全'
-              : `核心资料还差 ${missingCoreCount} 项`
+              ? '资料已齐全'
+              : `待完善 ${missingCoreCount} 项`
           }}
         </span>
       </header>
@@ -132,7 +132,7 @@ function handleReset() {
               v-model="form.skills"
               :presets="skillPresets"
               chip-tone="teal"
-              placeholder="选择常见技能或手动输入后回车"
+              placeholder="选择或输入标签"
             />
           </div>
 
@@ -142,14 +142,14 @@ function handleReset() {
               v-model="form.interests"
               :presets="directionPresets"
               chip-tone="gray"
-              placeholder="选择研究/竞赛方向或手动输入后回车"
+              placeholder="选择或输入标签"
             />
           </div>
 
           <!-- Row 3: GPA & CET -->
           <div class="form-field">
             <label class="field-label">
-              绩点排名档位<span class="req-star" aria-hidden="true">*</span>
+              绩点排名<span class="req-star" aria-hidden="true">*</span>
             </label>
             <BossSelect
               v-model="form.gpa_rank"
@@ -160,7 +160,7 @@ function handleReset() {
 
           <div class="form-field">
             <label class="field-label">
-              四六级档位<span class="req-star" aria-hidden="true">*</span>
+              四六级<span class="req-star" aria-hidden="true">*</span>
             </label>
             <BossSelect
               v-model="form.cet_level"
@@ -188,7 +188,7 @@ function handleReset() {
               v-model="form.self_intro"
               rows="5"
               class="field-textarea"
-              placeholder="例如：曾获蓝桥杯省一等奖、参与校级大创项目并负责 PyTorch 模型训练与后端接口开发；具备扎实的 Python 与工程协作基础，希望加入课题组参与真实科研或竞赛项目，积累论文复现与系统落地经验。"
+              placeholder="填写竞赛经历、项目成果与目标"
             ></textarea>
           </div>
         </div>
@@ -203,7 +203,7 @@ function handleReset() {
             :disabled="busy"
             @click="handleReset"
           >
-            重置修改
+            重置
           </button>
         </footer>
       </form>

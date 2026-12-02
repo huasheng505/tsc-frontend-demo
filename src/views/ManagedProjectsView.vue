@@ -43,11 +43,11 @@ function openDetail(project) {
   <section class="managed-page">
     <header class="page-header">
       <div>
-        <h1>我负责的项目</h1>
+        <h1>负责的项目</h1>
       </div>
       <router-link to="/publish" class="btn-primary">
         <NavIcon name="plus" :size="16" />
-        <span>发布新项目</span>
+        <span>发布项目</span>
       </router-link>
     </header>
 
@@ -57,7 +57,7 @@ function openDetail(project) {
       </div>
       <h2>暂无负责的项目</h2>
       <router-link to="/publish" class="btn-primary empty-cta">
-        前往发布项目
+        发布项目
       </router-link>
     </div>
 
@@ -85,7 +85,7 @@ function openDetail(project) {
           <span class="status-chip" :class="phaseTone(p)">
             {{
               phaseInfo(p).phase === 'supplement'
-                ? `补录置顶 · 剩 ${phaseInfo(p).supplementDaysLeft} 天`
+                ? `补录 · 剩 ${phaseInfo(p).supplementDaysLeft} 天`
                 : phaseInfo(p).label
             }}
           </span>
@@ -99,7 +99,7 @@ function openDetail(project) {
           <span>
             第一责任人：
             <strong>
-              {{ p.first_owner ? `${p.first_owner.name}（${p.first_owner.number}）` : '暂未绑定（非官方）' }}
+              {{ p.first_owner ? `${p.first_owner.name}（${p.first_owner.number}）` : '暂未绑定' }}
             </strong>
           </span>
           <span>所属团队：<strong>{{ p.team_name }}</strong></span>
@@ -116,7 +116,7 @@ function openDetail(project) {
 
         <footer class="card-footer">
           <button type="button" class="btn-primary btn-sm" @click="openDetail(p)">
-            进入项目管理 →
+            管理项目 →
           </button>
         </footer>
       </article>

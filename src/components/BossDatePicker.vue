@@ -162,10 +162,7 @@ onBeforeUnmount(() => {
       @click="toggleOpen"
     >
       <span class="trigger-left">
-        <template v-if="selectedKey">
-          <span class="date-text">{{ selectedKey }}</span>
-          <span class="cutoff-badge">24:00 截止</span>
-        </template>
+        <span v-if="selectedKey" class="date-text">{{ selectedKey }}</span>
         <span v-else class="placeholder-text">{{ placeholder }}</span>
       </span>
 
@@ -309,16 +306,6 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
-}
-
-.cutoff-badge {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--brand-dark);
-  background-color: var(--brand-soft);
-  padding: 2px 7px;
-  border-radius: 6px;
-  white-space: nowrap;
 }
 
 .placeholder-text {

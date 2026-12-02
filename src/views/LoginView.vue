@@ -97,7 +97,7 @@ function jumpWithDemo(accountKey) {
     <div class="login-card">
       <main class="card-right">
         <form class="login-form" :aria-busy="busy" @submit.prevent="submitLogin">
-          <h1 class="form-title">登录互选平台</h1>
+          <h1 class="form-title">互选平台</h1>
 
           <!-- 2-way Portal Switcher: 用户端 | 管理员 -->
           <div class="role-tabs" role="group" aria-label="登录入口">
@@ -129,8 +129,8 @@ function jumpWithDemo(accountKey) {
               autocomplete="username"
               :placeholder="
                 form.portal === 'admin'
-                  ? '请输入管理员账号（如 A9001）'
-                  : '请输入学号 / 工号（如 S9001 或 T9001）'
+                  ? '请输入管理员账号'
+                  : '请输入学号或工号'
               "
               class="inline-input"
             />
@@ -154,7 +154,7 @@ function jumpWithDemo(accountKey) {
           <p v-if="errorMsg" class="login-error" role="alert">{{ errorMsg }}</p>
 
           <button type="submit" class="submit-btn" :disabled="busy">
-            {{ busy ? '正在认证并进入…' : '统一认证登录' }}
+            {{ busy ? '登录中…' : '登录' }}
           </button>
 
           <!-- Demo Quick Access Row -->
@@ -168,7 +168,7 @@ function jumpWithDemo(accountKey) {
                   @click="jumpWithDemo('student')"
                 >
                   <span class="demo-dot green"></span>
-                  <span>学生演示 · 林晓（S9001）</span>
+                  <span>学生 · 林晓</span>
                 </button>
                 <button
                   type="button"
@@ -177,7 +177,7 @@ function jumpWithDemo(accountKey) {
                   @click="jumpWithDemo('teacher')"
                 >
                   <span class="demo-dot teal"></span>
-                  <span>教师演示 · 张明（T9001）</span>
+                  <span>教师 · 张明</span>
                 </button>
               </div>
             </template>
@@ -190,7 +190,7 @@ function jumpWithDemo(accountKey) {
                 @click="jumpWithDemo('admin')"
               >
                 <span class="demo-dot green"></span>
-                <span>管理员演示 · 教学办（A9001）</span>
+                <span>管理员 · 教学办</span>
               </button>
             </template>
           </div>

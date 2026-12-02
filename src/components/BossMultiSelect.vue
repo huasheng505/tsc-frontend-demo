@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
         >
           <span class="option-left">
             <span class="check-box" :class="{ checked: isUnrestricted }" aria-hidden="true"></span>
-            <span class="option-label">不限（所有年级均可报名）</span>
+            <span class="option-label">不限</span>
           </span>
         </button>
 

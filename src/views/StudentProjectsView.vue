@@ -210,7 +210,7 @@ function appliedBadgeLabel(project) {
             v-model="filters.searchInput"
             type="text"
             class="search-input"
-            placeholder="搜索项目名称、团队或研究方向"
+            placeholder="搜索项目、团队或方向"
           />
           <button type="submit" class="search-submit">搜索</button>
         </form>
@@ -255,7 +255,7 @@ function appliedBadgeLabel(project) {
             v-model="filters.skill"
             type="text"
             class="skill-input"
-            placeholder="输入技能关键词（如 Python）"
+            placeholder="技能关键词"
             aria-label="技能关键词"
           />
           <button
@@ -318,16 +318,10 @@ function appliedBadgeLabel(project) {
               <div class="card-tags">
                 <span class="tag-pill type">{{ project.type }}</span>
                 <span
-                  class="tag-pill"
-                  :class="isOfficialProject(project) ? 'official' : 'unofficial'"
+                  v-if="!isOfficialProject(project)"
+                  class="tag-pill unofficial"
                 >
-                  {{ isOfficialProject(project) ? '官方项目' : '非官方' }}
-                </span>
-                <span
-                  v-if="phaseInfo(project).phase === 'supplement'"
-                  class="tag-pill supplement"
-                >
-                  {{ phaseInfo(project).label }}
+                  非官方
                 </span>
                 <span class="tag-pill">{{ project.grade_req || '不限' }}</span>
                 <span class="tag-pill">绩点 {{ project.gpa_req || '不限' }}</span>

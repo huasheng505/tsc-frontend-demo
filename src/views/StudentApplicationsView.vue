@@ -161,7 +161,7 @@ function handleConfirmAction() {
           :aria-pressed="filterMode === 'all'"
           @click="filterMode = 'all'"
         >
-          <span>全部投递</span>
+          <span>全部</span>
           <span class="seg-badge">{{ applications.length }}</span>
         </button>
         <button
@@ -171,7 +171,7 @@ function handleConfirmAction() {
           :aria-pressed="filterMode === 'action'"
           @click="filterMode = 'action'"
         >
-          <span>待我确认/回应</span>
+          <span>待处理</span>
           <span class="seg-badge" :class="{ attention: actionCount > 0 }">
             {{ actionCount }}
           </span>
@@ -313,7 +313,7 @@ function handleConfirmAction() {
                   :to="`/opportunity/${app.project_id}`"
                   class="text-action-link"
                 >
-                  项目详情 →
+                  详情 →
                 </router-link>
               </template>
 
@@ -322,7 +322,7 @@ function handleConfirmAction() {
                 :to="`/opportunity/${app.project_id}`"
                 class="text-action-link"
               >
-                项目详情 →
+                详情 →
               </router-link>
             </div>
           </div>
@@ -335,7 +335,7 @@ function handleConfirmAction() {
           @submit.prevent="saveOrder(app)"
         >
           <label :for="`order-input-${app.application_id}`" class="order-label">
-            调整志愿顺序（1–99）：
+            志愿顺序：
           </label>
           <input
             :id="`order-input-${app.application_id}`"
@@ -347,7 +347,7 @@ function handleConfirmAction() {
             :value="getOrderDraft(app)"
             @input="setOrderDraft(app, $event.target.value)"
           />
-          <button type="submit" class="btn-secondary btn-sm">保存顺序</button>
+          <button type="submit" class="btn-secondary btn-sm">保存</button>
         </form>
       </article>
     </div>

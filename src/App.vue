@@ -6,7 +6,6 @@ import TopNavLayout from './layouts/TopNavLayout.vue'
 import AdminSidebarLayout from './layouts/AdminSidebarLayout.vue'
 import ApplyDialog from './components/ApplyDialog.vue'
 import AppToast from './components/AppToast.vue'
-import FloatingActions from './components/FloatingActions.vue'
 
 const route = useRoute()
 
@@ -27,5 +26,4 @@ const isAdmin = computed(() => appStore.user?.role === 'admin')
 
   <ApplyDialog />
   <AppToast />
-  <FloatingActions v-if="!isLoginRoute" />
 </template>

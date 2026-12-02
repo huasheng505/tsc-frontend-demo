@@ -129,18 +129,15 @@ function handleApply() {
         </div>
       </div>
 
-      <div class="header-actions">
-        <span v-if="isTeacher" class="status-chip neutral">教师端仅支持浏览</span>
-
-        <template v-else-if="isOwner">
-          <span class="status-chip teal">我负责的项目</span>
+      <div v-if="!isTeacher" class="header-actions">
+        <template v-if="isOwner">
           <router-link :to="`/managed/${project.id}`" class="btn-progress">
-            进入项目管理
+            管理项目
           </router-link>
         </template>
 
         <button v-else-if="isExited" type="button" class="btn-disabled" disabled>
-          已退出，不可再投
+          不可再投
         </button>
 
         <button
@@ -155,7 +152,7 @@ function handleApply() {
         <template v-else-if="project.applied">
           <span class="status-chip warning">{{ appliedStatusLabel }}</span>
           <router-link to="/student/applications" class="btn-progress">
-            查看我的投递
+            查看投递
           </router-link>
         </template>
 
@@ -182,7 +179,7 @@ function handleApply() {
 
       <!-- Requirements & Quota Grid -->
       <section class="detail-section">
-        <h2 class="section-title">招募要求与名额进度</h2>
+        <h2 class="section-title">招募信息</h2>
         <div class="specs-grid">
           <div class="spec-item">
             <span class="spec-label">已录取 / 总名额</span>
@@ -205,26 +202,6 @@ function handleApply() {
           </div>
 
           <div class="spec-item">
-            <span class="spec-label">年级要求</span>
-            <span class="spec-value">{{ project.grade_req || '不限' }}</span>
-          </div>
-
-          <div class="spec-item">
-            <span class="spec-label">绩点排名</span>
-            <span class="spec-value">{{ project.gpa_req || '不限' }}</span>
-          </div>
-
-          <div class="spec-item">
-            <span class="spec-label">四六级要求</span>
-            <span class="spec-value">{{ project.cet_req || '不限' }}</span>
-          </div>
-
-          <div class="spec-item">
-            <span class="spec-label">面试环节</span>
-            <span class="spec-value">{{ project.has_interview ? '需要面试' : '无需面试' }}</span>
-          </div>
-
-          <div class="spec-item">
             <span class="spec-label">是否提供工位</span>
             <span class="spec-value">{{ project.provides_workstation ? '提供' : '不提供' }}</span>
           </div>
@@ -237,16 +214,6 @@ function handleApply() {
           <div v-if="project.project_contact" class="spec-item">
             <span class="spec-label">项目联系方式</span>
             <span class="spec-value">{{ project.project_contact }}</span>
-          </div>
-
-          <div v-if="project.applied" class="spec-item">
-            <span class="spec-label">当前投递状态</span>
-            <span class="spec-value">
-              {{ appliedStatusLabel }}
-              <template v-if="project.applied.preference_order">
-                （第 {{ project.applied.preference_order }} 志愿）
-              </template>
-            </span>
           </div>
         </div>
       </section>
@@ -264,7 +231,7 @@ function handleApply() {
                 第一责任人：{{
                   project.first_owner
                     ? `${project.first_owner.name}（${project.first_owner.number}）`
-                    : '暂未指定（非官方项目）'
+                    : '暂未绑定'
                 }}
               </span>
               <span v-if="project.second_owners?.length" class="backing-tag">
@@ -279,7 +246,7 @@ function handleApply() {
           :to="`/opportunity/${project.id}`"
           class="standalone-link"
         >
-          新页面查看详情 →
+          独立页打开 →
         </router-link>
       </section>
     </div>
@@ -291,19 +258,17 @@ function handleApply() {
         <span>{{ stateText }}</span>
       </div>
 
-      <div class="cta-btn-wrap">
-        <span v-if="isTeacher" class="status-chip neutral">教师端仅支持浏览</span>
-
+      <div v-if="!isTeacher" class="cta-btn-wrap">
         <router-link
-          v-else-if="isOwner"
+          v-if="isOwner"
           :to="`/managed/${project.id}`"
           class="btn-progress"
         >
-          进入项目管理
+          管理项目
         </router-link>
 
         <button v-else-if="isExited" type="button" class="btn-disabled" disabled>
-          已退出，不可再投
+          不可再投
         </button>
 
         <button
@@ -320,7 +285,7 @@ function handleApply() {
           to="/student/applications"
           class="btn-progress"
         >
-          我的投递（{{ appliedStatusLabel }}）
+          查看投递（{{ appliedStatusLabel }}）
         </router-link>
 
         <button v-else type="button" class="btn-disabled" disabled>

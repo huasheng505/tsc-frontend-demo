@@ -109,7 +109,7 @@ const joinedCount = computed(
 )
 
 const sortOptions = [
-  { value: 'applied', label: '默认（补录置顶/投递时间）' },
+  { value: 'applied', label: '默认排序' },
   { value: 'gpa', label: '绩点排名' },
   { value: 'preference', label: '志愿顺序' },
   { value: 'groups', label: '入组组数' },
@@ -350,7 +350,7 @@ onBeforeUnmount(() => {
             >
               {{ phaseInfo.label }}
             </span>
-            <span v-if="myOwnerRole" class="status-chip teal">我的角色：{{ myOwnerRole }}</span>
+            <span v-if="myOwnerRole" class="status-chip teal">{{ myOwnerRole }}</span>
           </div>
 
           <p class="overview-meta">
@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
                 class="mgr-input"
                 placeholder="输入教师工号（如 T9001）"
               />
-              <button type="submit" class="btn-primary btn-sm">绑定为官方项目</button>
+              <button type="submit" class="btn-primary btn-sm">绑定</button>
             </form>
           </div>
         </div>
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
               class="mgr-input"
               placeholder="添加学号 / 工号（如 S9002）"
             />
-            <button type="submit" class="btn-secondary btn-sm">添加第二责任人</button>
+            <button type="submit" class="btn-secondary btn-sm">添加</button>
           </form>
         </div>
       </div>
@@ -464,7 +464,7 @@ onBeforeUnmount(() => {
           :class="{ active: stageFilter === 'review' }"
           @click="stageFilter = 'review'"
         >
-          待审核 / 面试 / 待确认（{{ reviewCount }}）
+          审核中（{{ reviewCount }}）
         </button>
         <button
           type="button"
@@ -524,10 +524,10 @@ onBeforeUnmount(() => {
                   v-if="phaseInfo.phase === 'supplement' && isSupplementStatus(a.application_status)"
                   class="status-chip warning"
                 >
-                  补录名单置顶
+                  补录置顶
                 </span>
                 <span v-if="a.is_supplement_apply" class="status-chip teal">
-                  补录阶段新投
+                  补录新投
                 </span>
               </div>
               <div class="cand-sub">
@@ -551,8 +551,8 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="cand-tags">
-          <span v-for="s in a.skills" :key="`s-${s}`" class="tag-pill skill">技能 · {{ s }}</span>
-          <span v-for="i in a.interests" :key="`i-${i}`" class="tag-pill">兴趣 · {{ i }}</span>
+          <span v-for="s in a.skills" :key="`s-${s}`" class="tag-pill skill">{{ s }}</span>
+          <span v-for="i in a.interests" :key="`i-${i}`" class="tag-pill">{{ i }}</span>
         </div>
 
         <div class="cand-statements">
@@ -587,7 +587,7 @@ onBeforeUnmount(() => {
           </template>
 
           <span v-else-if="a.application_status === 'selected'" class="status-chip warning">
-            已通过选拔 · 等待学生确认入组
+            待学生确认
           </span>
 
           <!-- Waitlist (first-round rejected student) actions -->
@@ -598,14 +598,14 @@ onBeforeUnmount(() => {
                 class="btn-secondary btn-sm"
                 @click="actOnApplicant(projectId, a.student_id, 'supp_interview')"
               >
-                发起补录面试邀请
+                邀约面试
               </button>
               <button
                 type="button"
                 class="btn-primary btn-sm"
                 @click="actOnApplicant(projectId, a.student_id, 'supp_admit')"
               >
-                直接发起入组邀请
+                直接邀约
               </button>
             </template>
             <span v-else class="status-chip neutral">
@@ -614,7 +614,7 @@ onBeforeUnmount(() => {
           </template>
 
           <span v-else-if="a.application_status === 'supp_interview_invited'" class="status-chip teal">
-            已发送补录面试邀请 · 等待学生回应
+            待回应面试
           </span>
 
           <template v-else-if="a.application_status === 'supp_interviewing'">
@@ -623,7 +623,7 @@ onBeforeUnmount(() => {
               class="btn-primary btn-sm"
               @click="actOnApplicant(projectId, a.student_id, 'supp_admit')"
             >
-              同意入组（发入组邀请）
+              通过并邀约
             </button>
             <button
               type="button"
@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
           </template>
 
           <span v-else-if="a.application_status === 'supp_admit_invited'" class="status-chip warning">
-            已发补录入组邀约 · 等待学生确认
+            待确认入组
           </span>
 
           <span v-else-if="a.application_status === 'joined'" class="status-chip success">
@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="form-field">
-              <label class="field-label">年级要求（可多选）</label>
+              <label class="field-label">年级要求</label>
               <BossMultiSelect
                 v-model="editForm.grades"
                 :options="gradeOptions"
@@ -707,7 +707,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="form-field">
               <label class="field-label">
-                联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
+                联系邮箱<span class="req-star" aria-hidden="true">*</span>
               </label>
               <input
                 v-model="editForm.contact_email"
@@ -717,7 +717,7 @@ onBeforeUnmount(() => {
               />
             </div>
             <div class="form-field">
-              <label class="field-label">项目联系方式（可选）</label>
+              <label class="field-label">其他联系方式</label>
               <input
                 v-model="editForm.project_contact"
                 type="text"
@@ -734,13 +734,13 @@ onBeforeUnmount(() => {
                 <label class="boss-checkbox">
                   <input v-model="editForm.has_interview" type="checkbox" />
                   <span class="checkbox-box" aria-hidden="true"></span>
-                  <span>该项目有面试环节</span>
+                  <span>需要面试</span>
                 </label>
 
                 <label class="boss-checkbox">
                   <input v-model="editForm.provides_workstation" type="checkbox" />
                   <span class="checkbox-box" aria-hidden="true"></span>
-                  <span>该项目提供工位</span>
+                  <span>提供工位</span>
                 </label>
               </div>
             </div>

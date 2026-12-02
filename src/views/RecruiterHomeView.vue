@@ -83,7 +83,7 @@ function handleReset() {
     <section class="boss-card publish-card">
       <header class="publish-card-head">
         <div>
-          <h1>发布招募项目</h1>
+          <h1>发布项目</h1>
         </div>
         <span class="status-chip" :class="isTeacher ? 'success' : 'teal'">
           {{ isTeacher ? '第一责任人 · 官方项目' : '第二责任人' }}
@@ -118,7 +118,7 @@ function handleReset() {
 
           <div v-if="!isTeacher" class="form-field full-span">
             <label class="field-label" for="proj-first-owner">
-              第一责任人（指导教师工号）
+              指导教师工号
             </label>
             <input
               id="proj-first-owner"
@@ -134,12 +134,12 @@ function handleReset() {
             <BossTagSelect
               v-model="form.directions"
               :presets="directionPresets"
-              placeholder="选择或输入方向标签，按回车添加"
+              placeholder="选择或输入方向标签"
             />
           </div>
 
           <div class="form-field">
-            <label class="field-label">年级要求（可多选）</label>
+            <label class="field-label">年级要求</label>
             <BossMultiSelect
               v-model="form.grades"
               :options="gradeOptions"
@@ -166,7 +166,7 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label">绩点要求档位</label>
+            <label class="field-label">绩点要求</label>
             <BossSelect
               v-model="form.gpa_req"
               placeholder="请选择"
@@ -175,7 +175,7 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label">四六级要求档位</label>
+            <label class="field-label">四六级要求</label>
             <BossSelect
               v-model="form.cet_req"
               placeholder="请选择"
@@ -185,7 +185,7 @@ function handleReset() {
 
           <div class="form-field">
             <label class="field-label" for="proj-contact-email">
-              联系方式（邮箱）<span class="req-star" aria-hidden="true">*</span>
+              联系邮箱<span class="req-star" aria-hidden="true">*</span>
             </label>
             <input
               id="proj-contact-email"
@@ -197,7 +197,7 @@ function handleReset() {
           </div>
 
           <div class="form-field">
-            <label class="field-label" for="proj-contact">项目联系方式（可选）</label>
+            <label class="field-label" for="proj-contact">其他联系方式</label>
             <input
               id="proj-contact"
               v-model="form.project_contact"
@@ -214,7 +214,7 @@ function handleReset() {
               v-model="form.description"
               rows="4"
               class="field-textarea"
-              placeholder="项目要做什么、技术栈要求、学生能收获什么"
+              placeholder="项目内容、技术栈要求等"
             ></textarea>
           </div>
 
@@ -223,13 +223,13 @@ function handleReset() {
               <label class="boss-checkbox">
                 <input v-model="form.has_interview" type="checkbox" />
                 <span class="checkbox-box" aria-hidden="true"></span>
-                <span>该项目有面试环节</span>
+                <span>需要面试</span>
               </label>
 
               <label class="boss-checkbox">
                 <input v-model="form.provides_workstation" type="checkbox" />
                 <span class="checkbox-box" aria-hidden="true"></span>
-                <span>该项目提供工位</span>
+                <span>提供工位</span>
               </label>
             </div>
           </div>
@@ -237,7 +237,7 @@ function handleReset() {
 
         <footer class="form-footer">
           <button type="submit" class="btn-primary submit-btn" :disabled="creating">
-            {{ creating ? '发布中…' : '发布项目并进入管理' }}
+            {{ creating ? '发布中…' : '发布项目' }}
           </button>
           <button
             type="button"
@@ -245,11 +245,8 @@ function handleReset() {
             :disabled="creating"
             @click="handleReset"
           >
-            重置表单
+            重置
           </button>
-          <router-link to="/managed" class="btn-secondary">
-            查看负责的项目
-          </router-link>
         </footer>
       </form>
     </section>

@@ -238,8 +238,8 @@ onBeforeUnmount(() => {
           class="custom-add-btn"
           @click="commitInput"
         >
-          <span>+ 添加自定义标签「{{ pendingCustomTag }}」</span>
-          <span class="custom-key-hint">回车添加</span>
+          <span>+ 添加「{{ pendingCustomTag }}」</span>
+          <span class="custom-key-hint">回车</span>
         </button>
 
         <div class="menu-section-head">
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="filteredPresets.length === 0" class="menu-empty">
-          无匹配推荐标签，可直接按回车添加「{{ inputText.trim() }}」
+          按回车添加「{{ inputText.trim() }}」
         </div>
 
         <div v-else class="preset-grid">
